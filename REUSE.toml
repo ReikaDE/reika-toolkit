@@ -7,3 +7,10 @@ path = ["*.json", "*.toml", "*.lock", ".gitignore", ".editorconfig", "*.props", 
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 ReikaDE contributors"
 SPDX-License-Identifier = "CC0-1.0"
+
+# Roslyn reads these two files and expects its own format.
+[[annotations]]
+path = ["src/*/AnalyzerReleases.*.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ReikaDE contributors"
+SPDX-License-Identifier = "CC0-1.0"

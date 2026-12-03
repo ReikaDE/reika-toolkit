@@ -1,0 +1,25 @@
+<!-- `just aot` passes PublishAot to every project; this one runs in the compiler, not in a program. -->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot">
+  <!-- Runs inside the compiler: Roslyn loads .NET Standard 2.0 analyzers. -->
+  <PropertyGroup>
+    <PublishAot>false</PublishAot>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Reika.Localization.Generator</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ReikaAnalyzers>false</ReikaAnalyzers>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 4.14 runs in the .NET 10 SDK's compiler (5.0) and newer. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Reika.Localization.Tests" />
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md;AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+</Project>

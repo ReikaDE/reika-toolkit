@@ -1,0 +1,11 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Reika.Localization"
+             x:Class="Reika.Localization.Tests.LanguageView">
+  <StackPanel>
+    <TextBlock x:Name="Heading" Text="{l:Tr test-title}" />
+    <MenuItem x:Name="Edit" Header="{l:Tr test-edit-menu, Label=True}" />
+  </StackPanel>
+</UserControl>

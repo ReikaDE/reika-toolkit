@@ -8,6 +8,7 @@
     <IsTrimmable>false</IsTrimmable>
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
     <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <ReikaAnalyzers>false</ReikaAnalyzers>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />

@@ -1,0 +1,26 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Reika.Localization"
+        x:Class="Reika.Gallery.MainWindow"
+        Title="{l:Tr gallery-title}"
+        Width="560" Height="360">
+  <DockPanel>
+    <Menu DockPanel.Dock="Top">
+      <MenuItem Header="{l:Tr gallery-file-menu, Label=True}" />
+    </Menu>
+    <StackPanel Margin="16" Spacing="8">
+      <TextBlock x:Name="Greeting" FontSize="18" />
+      <TextBlock x:Name="Storage" />
+      <TextBlock x:Name="Files" />
+      <TextBlock x:Name="Today" />
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
+        <TextBlock Text="{l:Tr gallery-language}" VerticalAlignment="Center" />
+        <Button x:Name="English" Content="{l:Tr gallery-language-english}" />
+        <Button x:Name="Japanese" Content="{l:Tr gallery-language-japanese}" />
+        <Button x:Name="Pseudo" Content="{l:Tr gallery-language-pseudo}" />
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</Window>

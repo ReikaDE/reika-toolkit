@@ -1,0 +1,17 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<Project>
+  <!-- Every project with an i18n folder embeds its Fluent catalogs for
+       Reika.Localization and gives them to the generator. -->
+  <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)/i18n')">
+    <EmbeddedResource Include="i18n/**/*.ftl" LogicalName="i18n/%(RecursiveDir)%(Filename)%(Extension)" />
+    <AdditionalFiles Include="i18n/**/*.ftl" />
+  </ItemGroup>
+  <!-- The generator (Strings) and RKL100 (no user-visible string literals),
+       in every project that ships; tests and the generator turn it off. -->
+  <ItemGroup Condition="'$(ReikaAnalyzers)' != 'false'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/Reika.Localization.Generator/Reika.Localization.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+  </ItemGroup>
+</Project>

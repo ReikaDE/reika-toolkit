@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Reika.UI/Reika.UI.csproj" />
+    <ProjectReference Include="../../src/Reika.Localization/Reika.Localization.csproj" />
     <PackageReference Include="Avalonia.Themes.Simple" />
   </ItemGroup>
 </Project>
