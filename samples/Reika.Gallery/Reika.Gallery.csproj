@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Reika.Gallery</RootNamespace>
+    <!-- A sample: not packaged. -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Reika.UI/Reika.UI.csproj" />
+    <PackageReference Include="Avalonia.Themes.Simple" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Reika.UI.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Tests do not ship. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Reika.UI/Reika.UI.csproj" />
+    <!-- Built first, and started by the tests as a program of its own. -->
+    <ProjectReference Include="../../samples/Reika.Gallery/Reika.Gallery.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Gallery</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../samples/Reika.Gallery/bin/$(Configuration)/$(TargetFramework)/Reika.Gallery</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Compositor</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../../reika-comp/target/release/reika-comp</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

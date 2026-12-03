@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: 2026 ReikaDE contributors
+// SPDX-License-Identifier: MIT
+
+using System.Diagnostics;
+using System.Reflection;
+
+namespace Reika.UI.Tests;
+
+/// <summary>
+/// <c>reika-comp</c> headless, in folders of its own: its own runtime folder
+/// (and so its own socket), state, settings, and cache, and no session bus,
+/// so nothing it or a client starts reaches the user's session. Programs
+/// run with core dumps off. <c>REIKA_COMP</c> names the compositor; by
+/// default the release build in the <c>reika-comp</c> checkout beside this one.
+/// </summary>
+sealed class HeadlessCompositor : IDisposable
+{
+    const string Socket = "wayland-reika-test";
+    readonly string _root;
+    readonly Process _process;
+
+    HeadlessCompositor(string program, string root)
+    {
+        _root = root;
+        _process = Start(program, ["--backend", "headless", "--socket", Socket, "--no-xwayland", "--output", "640x480"], client: false);
+        // Its log is also in state/reika/comp.log. Unread pipes fill up and
+        // stop the compositor.
+        _process.OutputDataReceived += (_, _) => { };
+        _process.ErrorDataReceived += (_, _) => { };
+        _process.BeginOutputReadLine();
+        _process.BeginErrorReadLine();
+    }
+
+    public static string? Program
+    {
+        get
+        {
+            var path = Environment.GetEnvironmentVariable("REIKA_COMP") ?? Metadata("Compositor");
+            return File.Exists(path) ? Path.GetFullPath(path) : null;
+        }
+    }
+
+    public static string Gallery => Path.GetFullPath(Metadata("Gallery"));
+
+    static string Metadata(string key) =>
+        typeof(HeadlessCompositor).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .Single(a => a.Key == key).Value!;
+
+    public static async Task<HeadlessCompositor> StartAsync(string program)
+    {
+        var root = Directory.CreateTempSubdirectory("reika-test-").FullName;
+        var comp = new HeadlessCompositor(program, root);
+        var socket = Path.Combine(root, "run", Socket);
+        var deadline = Stopwatch.StartNew();
+        while (!File.Exists(socket))
+        {
+            if (comp._process.HasExited || deadline.Elapsed > TimeSpan.FromSeconds(20))
+            {
+                comp.Dispose();
+                throw new InvalidOperationException("reika-comp did not open its socket.");
+            }
+            await Task.Delay(50);
+        }
+        return comp;
+    }
+
+    /// <summary>
+    /// Starts a program as a client of this compositor, with its standard
+    /// output and error redirected: read both, or it stops once a pipe is full.
+    /// </summary>
+    public Process Start(string program, IEnumerable<string> args) => Start(program, args, client: true);
+
+    Process Start(string program, IEnumerable<string> args, bool client)
+    {
+        var info = new ProcessStartInfo
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        // A core limit of exactly 1 byte keeps the kernel from calling the
+        // system's core dump handler.
+        if (File.Exists("/usr/bin/prlimit"))
+        {
+            info.FileName = "/usr/bin/prlimit";
+            info.ArgumentList.Add("--core=1:1");
+            info.ArgumentList.Add("--");
+            info.ArgumentList.Add(program);
+        }
+        else
+        {
+            info.FileName = program;
+        }
+        foreach (var arg in args)
+            info.ArgumentList.Add(arg);
+        var env = info.Environment;
+        env.Remove("WAYLAND_DISPLAY");
+        env.Remove("DISPLAY");
+        env.Remove("WAYLAND_SOCKET");
+        foreach (var (name, folder) in new[] { ("XDG_RUNTIME_DIR", "run"), ("XDG_STATE_HOME", "state"), ("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache") })
+        {
+            var path = Path.Combine(_root, folder);
+            Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            env[name] = path;
+        }
+        env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-bus");
+        if (client)
+            env["WAYLAND_DISPLAY"] = Socket;
+        return Process.Start(info)!;
+    }
+
+    /// <summary>Ends the compositor at once, as a crash would.</summary>
+    public void Kill()
+    {
+        _process.Kill();
+        _process.WaitForExit();
+    }
+
+    public void Dispose()
+    {
+        if (!_process.HasExited)
+            Kill();
+        _process.Dispose();
+        Directory.Delete(_root, recursive: true);
+    }
+}
