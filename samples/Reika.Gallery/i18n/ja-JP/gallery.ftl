@@ -124,3 +124,15 @@ gallery-type-label = お気に入り
 gallery-type-body = 同じプログラムのウィンドウは 1 つのタスクボタンにまとめられます。
 gallery-type-mono = ~/projects/reika $ just test
 gallery-icons = アイコン
+
+## The panel and the lock (--panel, --lock)
+
+gallery-panel-menu = パネル
+gallery-panel-top = 上に移動
+gallery-panel-bottom = 下に移動
+gallery-panel-hide = 2 秒間隠す
+gallery-panel-lock = 画面をロック
+gallery-panel-search = アプリと設定を検索
+gallery-lock-title = ロック中
+gallery-lock-password = パスワード
+gallery-lock-hint = 何を入力しても解除されます（ギャラリーのロックです）。

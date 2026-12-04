@@ -4,6 +4,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Reika.Shell.Surfaces;
 using Reika.UI;
 using Reika.UI.Theme;
 using L = Reika.Localization.Localization;
@@ -18,7 +19,9 @@ namespace Reika.Gallery;
 /// (<c>menu</c>, <c>select</c>, <c>context</c>, <c>tooltip</c>, <c>focus</c>).
 /// <c>--cycle SECONDS</c> switches English, Japanese, and the pseudo-locale
 /// on a timer, and <c>--cycle-themes SECONDS</c> Night and Smog, for
-/// screenshots.
+/// screenshots. <c>--panel</c> adds a panel on every output, following
+/// hot-plug; <c>--lock</c> locks the session (any text unlocks), and
+/// <c>--lock-for SECONDS</c> unlocks by itself.
 /// </summary>
 public static class Program
 {
@@ -61,6 +64,8 @@ sealed class App : Application
             var window = new MainWindow();
             window.Opened += async (_, _) =>
             {
+                // The scale of the first frame (S2b: it used to be 1).
+                Console.WriteLine($"window: opened, scale {window.RenderScaling}");
                 await ReikaScreens.WhenKnownAsync(window);
                 foreach (var screen in window.Screens.All)
                     Console.WriteLine($"screen: {screen.DisplayName}");
@@ -79,10 +84,64 @@ sealed class App : Application
                     Cycle(Seconds(seconds));
                 if (Program.Option(args, "--cycle-themes") is { } themeSeconds)
                     CycleThemes(Seconds(themeSeconds));
+                if (args.Contains("--panel"))
+                    _panels = Panels();
+                if (args.Contains("--lock"))
+                    await LockAsync(Program.Option(args, "--lock-for") is { } lockFor ? Seconds(lockFor) : null);
             };
             desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    static PerOutput<GalleryPanel>? _panels;
+    static ShellLock? _lock;
+
+    static PerOutput<GalleryPanel> Panels()
+    {
+        if (!ShellWindow.IsSupported)
+        {
+            Console.Error.WriteLine("panel: the compositor offers no layer shell");
+            return null!;
+        }
+        var panels = new PerOutput<GalleryPanel>(output => new GalleryPanel(output, () => _ = LockAsync(null)));
+        panels.Added += (_, p) => Console.WriteLine($"panels: added {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
+        panels.Removed += (_, p) => Console.WriteLine($"panels: removed {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
+        ShellOutputs.Changed += (_, _) =>
+            Console.WriteLine($"outputs: {string.Join(", ", ShellOutputs.Current.Select(o => $"{o.Name} {o.PixelWidth}x{o.PixelHeight}"))}");
+        return panels;
+    }
+
+    static async Task LockAsync(TimeSpan? unlockAfter)
+    {
+        if (_lock is not null)
+            return;
+        if (!ShellLock.IsSupported)
+        {
+            Console.Error.WriteLine("lock: the compositor offers no session lock");
+            return;
+        }
+        void Unlock()
+        {
+            if (_lock is null)
+                return;
+            _lock.Unlock();
+            _lock = null;
+            Console.WriteLine("lock: unlocked");
+        }
+        _lock = await ShellLock.LockAsync(output =>
+        {
+            Console.WriteLine($"lock: window for {output.Name}");
+            return new GalleryLockView(output, Unlock);
+        });
+        _lock.Locked += (_, _) => Console.WriteLine($"lock: locked ({string.Join(", ", _lock?.Windows.Keys ?? [])})");
+        _lock.Finished += (_, _) =>
+        {
+            Console.WriteLine("lock: finished by the compositor");
+            _lock = null;
+        };
+        if (unlockAfter is { } after)
+            DispatcherTimer.RunOnce(Unlock, after);
     }
 
     static TimeSpan Seconds(string text) =>

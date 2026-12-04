@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Reika.Shell.Surfaces.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Tests do not ship. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <ReikaAnalyzers>false</ReikaAnalyzers>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Reika.Shell.Surfaces/Reika.Shell.Surfaces.csproj" />
+    <!-- Built first, and started by the tests as a program of its own. -->
+    <ProjectReference Include="../../samples/Reika.Gallery/Reika.Gallery.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="../Reika.UI.Tests/HeadlessCompositor.cs" Link="HeadlessCompositor.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Gallery</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../samples/Reika.Gallery/bin/$(Configuration)/$(TargetFramework)/Reika.Gallery</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Compositor</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../../reika-comp/target/release/reika-comp</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

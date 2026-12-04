@@ -19,10 +19,25 @@ sealed class HeadlessCompositor : IDisposable
     readonly string _root;
     readonly Process _process;
 
-    HeadlessCompositor(string program, string root)
+    HeadlessCompositor(string program, string root, IReadOnlyList<string> outputs, string? script, string? settings)
     {
         _root = root;
-        _process = Start(program, ["--backend", "headless", "--socket", Socket, "--no-xwayland", "--output", "640x480"], client: false);
+        if (settings is not null)
+        {
+            var folder = Path.Combine(root, "config", "reika", "comp");
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(Path.Combine(folder, "config.toml"), settings);
+        }
+        List<string> args = ["--backend", "headless", "--socket", Socket, "--no-xwayland"];
+        foreach (var output in outputs.Count == 0 ? ["640x480"] : outputs)
+            args.AddRange(["--output", output]);
+        if (script is not null)
+        {
+            var path = Path.Combine(root, "script");
+            File.WriteAllText(path, script);
+            args.AddRange(["--script", path]);
+        }
+        _process = Start(program, args, client: false);
         // Its log is also in state/reika/comp.log. Unread pipes fill up and
         // stop the compositor.
         _process.OutputDataReceived += (_, _) => { };
@@ -46,10 +61,16 @@ sealed class HeadlessCompositor : IDisposable
         typeof(HeadlessCompositor).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(a => a.Key == key).Value!;
 
-    public static async Task<HeadlessCompositor> StartAsync(string program)
+    /// <summary>
+    /// Starts the compositor with these outputs (<c>WIDTHxHEIGHT</c>, with
+    /// <c>*SCALE</c>), by default one at 640x480, running a script of its
+    /// commands if given, with these settings (its <c>config.toml</c>).
+    /// </summary>
+    public static async Task<HeadlessCompositor> StartAsync(string program, string[]? outputs = null, string? script = null,
+        string? settings = null)
     {
         var root = Directory.CreateTempSubdirectory("reika-test-").FullName;
-        var comp = new HeadlessCompositor(program, root);
+        var comp = new HeadlessCompositor(program, root, outputs ?? [], script, settings);
         var socket = Path.Combine(root, "run", Socket);
         var deadline = Stopwatch.StartNew();
         while (!File.Exists(socket))

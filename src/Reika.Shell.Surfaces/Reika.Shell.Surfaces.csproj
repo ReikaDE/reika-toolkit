@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Reika.Shell.Surfaces</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- poll and eventfd for the output watcher's own connection. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="ReikaDE.Avalonia.Wayland" />
+    <PackageReference Include="NWayland" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Reika.UI/Reika.UI.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Reika.Shell.Surfaces.Tests" />
+  </ItemGroup>
+</Project>

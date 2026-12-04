@@ -1,0 +1,143 @@
+// SPDX-FileCopyrightText: 2026 ReikaDE contributors
+// SPDX-License-Identifier: MIT
+
+using System.Diagnostics;
+using System.Text;
+using Reika.UI.Tests;
+
+namespace Reika.Shell.Surfaces.Tests;
+
+/// <summary>
+/// The gallery's panel and lock under <c>reika-comp</c> headless, with
+/// monitors plugged in and out by the compositor's script.
+/// </summary>
+public sealed class CompositorTests
+{
+    static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public async Task APanelOnEveryOutputFollowsHotPlug()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        using var comp = await HeadlessCompositor.StartAsync(program!,
+            outputs: ["640x480", "960x720*1.5", "640x480"],
+            script: """
+                wait-windows 1 20000
+                wait 3000
+                plug 640x480
+                wait 3000
+                unplug HEADLESS-2
+                wait 60000
+                """);
+        using var gallery = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--panel"]));
+
+        foreach (var name in new[] { "HEADLESS-1", "HEADLESS-2", "HEADLESS-3" })
+            await gallery.WaitFor(l => l.StartsWith($"panels: added {name} ", StringComparison.Ordinal));
+        // The first frame at the output's scale, not at 1.
+        await gallery.WaitFor(l => l == "panel HEADLESS-2: opened, scale 1.5");
+        await gallery.WaitFor(l => l == "panels: added HEADLESS-4 (HEADLESS-1, HEADLESS-2, HEADLESS-3, HEADLESS-4)");
+        await gallery.WaitFor(l => l == "panels: removed HEADLESS-2 (HEADLESS-1, HEADLESS-3, HEADLESS-4)");
+        await gallery.WaitFor(l => l == "panel HEADLESS-2: closed");
+    }
+
+    [Fact]
+    public async Task ALockWindowOnEveryOutputUntilUnlocked()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var gallery = new FileInfo(HeadlessCompositor.Gallery);
+        var path = gallery.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? gallery.FullName;
+        using var comp = await HeadlessCompositor.StartAsync(program!,
+            outputs: ["640x480", "640x480"],
+            // Only listed programs may lock.
+            settings: $"""
+                version = 1
+
+                [privileged]
+                "{path}" = ["lock"]
+                """,
+            script: """
+                wait-windows 1 20000
+                wait 3000
+                plug 640x480
+                wait 2000
+                key 30
+                key 48
+                key enter
+                wait 60000
+                """);
+        using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--lock"]));
+
+        await lines.WaitFor(l => l == "lock: locked (HEADLESS-1, HEADLESS-2)");
+        // A monitor plugged in while locked is locked too.
+        await lines.WaitFor(l => l == "lock: window for HEADLESS-3");
+        // "ab" and Enter, typed into a lock window.
+        await lines.WaitFor(l => l == "lock: unlocked");
+        Assert.DoesNotContain(lines.All, l => l.StartsWith("lock: finished", StringComparison.Ordinal));
+    }
+
+    /// <summary>A client's standard output, line by line, and its errors for the failure message.</summary>
+    sealed class Lines : IDisposable
+    {
+        readonly Process _process;
+        readonly List<string> _lines = [];
+        readonly StringBuilder _errors = new();
+        readonly SemaphoreSlim _more = new(0);
+
+        public Lines(Process process)
+        {
+            _process = process;
+            process.OutputDataReceived += (_, e) =>
+            {
+                if (e.Data is null)
+                    return;
+                lock (_lines)
+                    _lines.Add(e.Data);
+                _more.Release();
+            };
+            process.ErrorDataReceived += (_, e) =>
+            {
+                lock (_errors)
+                    _errors.AppendLine(e.Data);
+            };
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+        }
+
+        public IReadOnlyList<string> All
+        {
+            get
+            {
+                lock (_lines)
+                    return [.. _lines];
+            }
+        }
+
+        public async Task WaitFor(Func<string, bool> match)
+        {
+            var deadline = Stopwatch.StartNew();
+            while (!All.Any(match))
+            {
+                var left = Patience - deadline.Elapsed;
+                if (left <= TimeSpan.Zero || _process.HasExited)
+                {
+                    string errors;
+                    lock (_errors)
+                        errors = _errors.ToString();
+                    Assert.Fail($"Not seen in time. Output:\n{string.Join('\n', All)}\nErrors:\n{errors}");
+                }
+                await _more.WaitAsync(TimeSpan.FromMilliseconds(Math.Min(500, left.TotalMilliseconds)), TestContext.Current.CancellationToken);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (!_process.HasExited)
+                _process.Kill();
+            _process.WaitForExit();
+            _process.Dispose();
+            _more.Dispose();
+        }
+    }
+}

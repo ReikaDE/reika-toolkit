@@ -130,3 +130,15 @@ gallery-type-label = Favorites
 gallery-type-body = Windows of the same program share one task button.
 gallery-type-mono = ~/projects/reika $ just test
 gallery-icons = Icons
+
+## The panel and the lock (--panel, --lock)
+
+gallery-panel-menu = Panel
+gallery-panel-top = Move to the top
+gallery-panel-bottom = Move to the bottom
+gallery-panel-hide = Hide for two seconds
+gallery-panel-lock = Lock the screen
+gallery-panel-search = Search apps and settings
+gallery-lock-title = Locked
+gallery-lock-password = Password
+gallery-lock-hint = Any text unlocks: this is the gallery's lock.

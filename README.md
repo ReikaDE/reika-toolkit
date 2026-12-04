@@ -12,7 +12,8 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 | `src/Reika.Config` | Layered TOML settings, read as `reika-comp` reads them; atomic writes; change notification |
 | `src/Reika.Localization` | Fluent catalogs, live language switching, `{l:Tr}`, and the pseudo-locale `qps-ploc` |
 | `src/Reika.Localization.Generator` | The typed `Strings` class from each project's catalogs, and the RKL analyzers |
-| `samples/Reika.Gallery` | The gallery: every control of the toolkit (not packaged) |
+| `src/Reika.Shell.Surfaces` | Shell surfaces (panels, launchers, notifications) as windows, one per output by name and following hot-plug (`PerOutput`), and the session lock (`ShellLock`) |
+| `samples/Reika.Gallery` | The gallery: every control of the toolkit, a panel on each output (`--panel`), and a lock (`--lock`) (not packaged) |
 | `tests/*` | Unit tests, and tests against `reika-comp` headless |
 
 ## Rules for programs
@@ -31,6 +32,11 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 - **Wait for the outputs** (`ReikaScreens.WhenKnownAsync`) before deciding
   anything per output, and decide nothing from `Screen.Scaling` (always 1 on
   Wayland, where scale is per window) or `Screen.Bounds`.
+- **Shell surfaces go by output name.** `ShellOutputs` knows the outputs
+  before any window exists and follows hot-plug; `PerOutput` keeps one
+  `ShellWindow` (or lock window) on each. The compositor offers layer
+  surfaces to every program, but the session lock only to programs listed
+  under `[privileged]` in its settings.
 
 - **No text shown to the user in code.** It goes in
   `i18n/en-US/NAME.ftl` (Fluent), with translations in `i18n/LOCALE/`;
