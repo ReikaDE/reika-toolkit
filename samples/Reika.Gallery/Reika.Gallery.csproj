@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Reika.UI/Reika.UI.csproj" />
     <ProjectReference Include="../../src/Reika.Shell.Surfaces/Reika.Shell.Surfaces.csproj" />
+    <ProjectReference Include="../../src/Reika.Services/Reika.Services.csproj" />
     <ProjectReference Include="../../src/Reika.Localization/Reika.Localization.csproj" />
   </ItemGroup>
 </Project>

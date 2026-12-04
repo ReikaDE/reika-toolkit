@@ -20,7 +20,9 @@ namespace Reika.Gallery;
 /// <c>--cycle SECONDS</c> switches English, Japanese, and the pseudo-locale
 /// on a timer, and <c>--cycle-themes SECONDS</c> Night and Smog, for
 /// screenshots. <c>--panel</c> adds a panel on every output, following
-/// hot-plug; <c>--lock</c> locks the session (any text unlocks), and
+/// hot-plug; <c>--tray</c> puts the session bus's tray items on the
+/// panels, and <c>--tray-bus ADDRESS</c> those of another bus (both may be
+/// given); <c>--lock</c> locks the session (any text unlocks), and
 /// <c>--lock-for SECONDS</c> unlocks by itself.
 /// </summary>
 public static class Program
@@ -85,7 +87,7 @@ sealed class App : Application
                 if (Program.Option(args, "--cycle-themes") is { } themeSeconds)
                     CycleThemes(Seconds(themeSeconds));
                 if (args.Contains("--panel"))
-                    _panels = Panels();
+                    _panels = Panels(GalleryTray.Start(args));
                 if (args.Contains("--lock"))
                     await LockAsync(Program.Option(args, "--lock-for") is { } lockFor ? Seconds(lockFor) : null);
             };
@@ -97,14 +99,14 @@ sealed class App : Application
     static PerOutput<GalleryPanel>? _panels;
     static ShellLock? _lock;
 
-    static PerOutput<GalleryPanel> Panels()
+    static PerOutput<GalleryPanel> Panels(GalleryTray? tray)
     {
         if (!ShellWindow.IsSupported)
         {
             Console.Error.WriteLine("panel: the compositor offers no layer shell");
             return null!;
         }
-        var panels = new PerOutput<GalleryPanel>(output => new GalleryPanel(output, () => _ = LockAsync(null)));
+        var panels = new PerOutput<GalleryPanel>(output => new GalleryPanel(output, () => _ = LockAsync(null), tray));
         panels.Added += (_, p) => Console.WriteLine($"panels: added {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
         panels.Removed += (_, p) => Console.WriteLine($"panels: removed {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
         ShellOutputs.Changed += (_, _) =>

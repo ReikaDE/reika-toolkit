@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Reika.Services</RootNamespace>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- The D-Bus generator names a type after the interface's last part
+         (com.canonical.dbusmenu is `dbusmenu`). -->
+    <NoWarn>$(NoWarn);CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tmds.DBus.Protocol" />
+    <PackageReference Include="Tmds.DBus.Generator" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The tray: proxies for items, their menus, and another watcher; a
+         handler for being the watcher. -->
+    <AdditionalFiles Include="Tray/DBus/org.kde.StatusNotifierItem.xml;Tray/DBus/com.canonical.dbusmenu.xml;Tray/DBus/org.kde.StatusNotifierWatcher.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Tray.Proxies" />
+    <AdditionalFiles Include="Tray/DBus/watcher-handler.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Handler" Namespace="Reika.Services.Tray.Handlers" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Reika.Services.Tests" />
+  </ItemGroup>
+</Project>

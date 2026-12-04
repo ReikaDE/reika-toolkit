@@ -13,7 +13,8 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 | `src/Reika.Localization` | Fluent catalogs, live language switching, `{l:Tr}`, and the pseudo-locale `qps-ploc` |
 | `src/Reika.Localization.Generator` | The typed `Strings` class from each project's catalogs, and the RKL analyzers |
 | `src/Reika.Shell.Surfaces` | Shell surfaces (panels, launchers, notifications) as windows, one per output by name and following hot-plug (`PerOutput`), and the session lock (`ShellLock`) |
-| `samples/Reika.Gallery` | The gallery: every control of the toolkit, a panel on each output (`--panel`), and a lock (`--lock`) (not packaged) |
+| `src/Reika.Services` | Desktop services over D-Bus, without UI. The tray host (`TrayHost`): StatusNotifierItems and their menus, with time limits on every call, so a program that hangs or answers garbage is a state, not a stuck panel |
+| `samples/Reika.Gallery` | The gallery: every control of the toolkit, a panel on each output (`--panel`) with the tray (`--tray`, `--tray-bus ADDRESS`), and a lock (`--lock`) (not packaged) |
 | `tests/*` | Unit tests, and tests against `reika-comp` headless |
 
 ## Rules for programs
@@ -51,6 +52,10 @@ Requires [`just`](https://github.com/casey/just), the .NET 10 SDK, and, for
 NativeAOT, `clang` and `lld`. The fork's package comes from a local feed:
 `just avalonia-feed` in `reika-epoch` builds it into
 `../Avalonia/artifacts/reika-feed`, or set `REIKA_FEED` to another folder.
+The tray's tests start a private `dbus-daemon` (from `dbus`), which starts
+no other program; tests that run under `reika-comp` headless need a
+`reika-comp` build beside this checkout (or `REIKA_COMP`), and are skipped
+without one.
 
 ```sh
 just build

@@ -16,15 +16,16 @@ namespace Reika.Gallery;
 /// <summary>
 /// The gallery's panel (<c>--panel</c>): one per output, at the bottom,
 /// with a menu (its run-time settings, and the lock), a search field that
-/// takes the keyboard when clicked, and the output's name. Not the shell's
-/// panel (M4); what it is made of.
+/// takes the keyboard when clicked, the tray (with <c>--tray</c> or
+/// <c>--tray-bus</c>), and the output's name. Not the shell's panel (M4);
+/// what it is made of.
 /// </summary>
 sealed class GalleryPanel : ShellWindow
 {
     const int Height44 = 44;
     static readonly Stopwatch Clock = Stopwatch.StartNew();
 
-    public GalleryPanel(ShellOutput output, Action lockScreen)
+    public GalleryPanel(ShellOutput output, Action lockScreen, GalleryTray? tray)
         : base(new ShellSurfaceOptions
         {
             Layer = ShellLayer.Top,
@@ -76,6 +77,11 @@ sealed class GalleryPanel : ShellWindow
         var name = new TextBlock { Classes = { "mono", "muted" }, VerticalAlignment = VerticalAlignment.Center };
         name.Text = output.Name;
         DockPanel.SetDock(name, Dock.Right);
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, [DockPanel.DockProperty] = Dock.Right };
+        right.Children.Add(name);
+        // The tray at the right edge, so its buttons are where tests click.
+        if (tray is not null)
+            right.Children.Add(new TrayStrip(tray, output.Name));
 
         Content = new DockPanel
         {
@@ -87,7 +93,7 @@ sealed class GalleryPanel : ShellWindow
                     Margin = new Thickness(12, 0),
                     Children =
                     {
-                        name,
+                        right,
                         new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { button, Search } },
                     },
                 },

@@ -142,3 +142,12 @@ gallery-panel-search = Search apps and settings
 gallery-lock-title = Locked
 gallery-lock-password = Password
 gallery-lock-hint = Any text unlocks: this is the gallery's lock.
+
+## The tray on the panel (--tray, --tray-bus)
+
+gallery-tray-loading = Loading…
+# $name: the tray item's name, as its program gives it.
+gallery-tray-not-responding = { $name } is not responding
+gallery-tray-menu-not-responding = Not responding
+gallery-tray-menu-broken = This menu cannot be shown
+gallery-tray-menu-empty = No entries

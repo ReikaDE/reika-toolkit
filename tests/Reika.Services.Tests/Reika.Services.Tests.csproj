@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Reika.Services.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Tests do not ship. -->
+    <IsAotCompatible>false</IsAotCompatible>
+    <IsTrimmable>false</IsTrimmable>
+    <EnableTrimAnalyzer>false</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>false</EnableAotAnalyzer>
+    <ReikaAnalyzers>false</ReikaAnalyzers>
+    <!-- CS8981: the D-Bus generator names a type `dbusmenu`. CS0436: its
+         internal helpers are here and, through InternalsVisibleTo, in
+         Reika.Services too; these win. -->
+    <NoWarn>$(NoWarn);CS8981;CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
+    <PackageReference Include="Tmds.DBus.Generator" PrivateAssets="all" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The other side: items and their menus, as programs have them. -->
+    <AdditionalFiles Include="../../src/Reika.Services/Tray/DBus/org.kde.StatusNotifierItem.xml;../../src/Reika.Services/Tray/DBus/com.canonical.dbusmenu.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Handler" Namespace="Reika.Services.Tests.Items" />
+    <AdditionalFiles Include="../../src/Reika.Services/Tray/DBus/watcher-handler.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Tests.Items" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Reika.Services/Reika.Services.csproj" />
+    <!-- Built first, and started by the tests as a program of its own. -->
+    <ProjectReference Include="../../samples/Reika.Gallery/Reika.Gallery.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="../Reika.UI.Tests/HeadlessCompositor.cs" Link="HeadlessCompositor.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Gallery</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../samples/Reika.Gallery/bin/$(Configuration)/$(TargetFramework)/Reika.Gallery</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>Compositor</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../../reika-comp/target/release/reika-comp</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

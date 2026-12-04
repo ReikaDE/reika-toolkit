@@ -136,3 +136,11 @@ gallery-panel-search = アプリと設定を検索
 gallery-lock-title = ロック中
 gallery-lock-password = パスワード
 gallery-lock-hint = 何を入力しても解除されます（ギャラリーのロックです）。
+
+## パネルのトレイ（--tray、--tray-bus）
+
+gallery-tray-loading = 読み込み中…
+gallery-tray-not-responding = { $name } は応答していません
+gallery-tray-menu-not-responding = 応答なし
+gallery-tray-menu-broken = このメニューは表示できません
+gallery-tray-menu-empty = 項目なし
