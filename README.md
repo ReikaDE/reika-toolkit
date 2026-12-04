@@ -8,7 +8,7 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 
 | Folder | What |
 | --- | --- |
-| `src/Reika.UI` | How a Reika program starts (`UseReika()`), and waiting for outputs |
+| `src/Reika.UI` | How a Reika program starts (`UseReika()`), waiting for outputs, the theme (`ReikaTheme`, from the installed Reika theme), and Reika's controls |
 | `src/Reika.Config` | Layered TOML settings, read as `reika-comp` reads them; atomic writes; change notification |
 | `src/Reika.Localization` | Fluent catalogs, live language switching, `{l:Tr}`, and the pseudo-locale `qps-ploc` |
 | `src/Reika.Localization.Generator` | The typed `Strings` class from each project's catalogs, and the RKL analyzers |
@@ -21,6 +21,13 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
   compositor, and exits with status 0 when the compositor goes away; the
   session starts it again with the next one. A Wayland protocol error still
   ends it with an error.
+- **Add `ReikaTheme`** to the application's styles, and call
+  `Appearance.Follow()` to follow the user's theme while running. The
+  theme is the one `reika-comp` uses (`[appearance] theme` in
+  `comp/config.toml`, or `REIKA_THEME`), read from `REIKA_THEME_DIR`,
+  `XDG_DATA_HOME/reika/theme`, or `XDG_DATA_DIRS/*/reika/theme`; without
+  one, the built-in Night. Use its resources (`Reika.Brush.Cyan`,
+  `Reika.Type.Body.Size`, …) rather than colors and sizes of your own.
 - **Wait for the outputs** (`ReikaScreens.WhenKnownAsync`) before deciding
   anything per output, and decide nothing from `Screen.Scaling` (always 1 on
   Wayland, where scale is per window) or `Screen.Bounds`.

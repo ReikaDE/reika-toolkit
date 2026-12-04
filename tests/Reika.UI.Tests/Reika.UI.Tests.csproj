@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Avalonia.Headless" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>

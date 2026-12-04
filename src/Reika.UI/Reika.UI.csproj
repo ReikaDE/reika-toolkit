@@ -8,6 +8,16 @@
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="Avalonia.HarfBuzz" />
     <PackageReference Include="ReikaDE.Avalonia.Wayland" />
+    <!-- Beneath Reika's control themes, for the controls Reika does not draw itself. -->
+    <PackageReference Include="Avalonia.Themes.Simple" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Reika.Config/Reika.Config.csproj" />
+    <ProjectReference Include="../Reika.Localization/Reika.Localization.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Night, for when no theme is installed (a copy of reika-theme's build). -->
+    <EmbeddedResource Include="Theme/night.toml" LogicalName="Reika.UI.Theme.night.toml" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Reika.UI.Tests" />

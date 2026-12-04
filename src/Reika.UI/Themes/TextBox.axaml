@@ -1,0 +1,130 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- TextBox (`rk-input`): surface-300 inside a line-strong edge, 7 × 10
+     padding; focused, a cyan edge and glow. Class `search` (`rk-search`):
+     the search glyph before the text, which turns cyan with the edge, and
+     9 px above and below; InnerRightContent can carry a key hint (`kbd`).
+     An inactive window hides the caret and dims the selection (ReikaControls). -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface300}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.LineStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource Reika.Brush.Cyan}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Reika.Brush.CyanHaze}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Ui}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="ScrollViewer.IsScrollChainingEnabled" Value="True" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="glow" IsVisible="False" BoxShadow="{DynamicResource Reika.Shadow.FieldGlow}" />
+          <r:ChamferBorder Name="frame"
+                           Background="{TemplateBinding Background}"
+                           EdgeBrush="{TemplateBinding BorderBrush}">
+            <DockPanel Margin="{TemplateBinding Padding}">
+              <r:Icon Name="searchIcon" DockPanel.Dock="Left" Glyph="search" Size="16"
+                      Margin="0,0,8,0" IsVisible="False" VerticalAlignment="Center"
+                      Foreground="{DynamicResource Reika.Brush.InkMuted}" />
+              <ContentPresenter DockPanel.Dock="Left" Content="{TemplateBinding InnerLeftContent}" VerticalAlignment="Center" />
+              <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding InnerRightContent}" VerticalAlignment="Center" />
+              <DataValidationErrors>
+                <ScrollViewer Name="PART_ScrollViewer"
+                              AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
+                              BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}"
+                              HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                              IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
+                              VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                  <Panel>
+                    <TextBlock Name="placeholder"
+                               Foreground="{TemplateBinding PlaceholderForeground}"
+                               Text="{TemplateBinding PlaceholderText}"
+                               TextAlignment="{TemplateBinding TextAlignment}"
+                               TextWrapping="{TemplateBinding TextWrapping}">
+                      <TextBlock.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                          <Binding ElementName="PART_TextPresenter" Path="PreeditText" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                          <Binding RelativeSource="{RelativeSource TemplatedParent}" Path="Text" Converter="{x:Static StringConverters.IsNullOrEmpty}" />
+                        </MultiBinding>
+                      </TextBlock.IsVisible>
+                    </TextBlock>
+                    <TextPresenter Name="PART_TextPresenter"
+                                   CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                                   CaretBrush="{TemplateBinding CaretBrush}"
+                                   CaretIndex="{TemplateBinding CaretIndex}"
+                                   LineHeight="{TemplateBinding LineHeight}"
+                                   LetterSpacing="{TemplateBinding LetterSpacing}"
+                                   PasswordChar="{TemplateBinding PasswordChar}"
+                                   RevealPassword="{TemplateBinding RevealPassword}"
+                                   SelectionBrush="{TemplateBinding SelectionBrush}"
+                                   SelectionEnd="{TemplateBinding SelectionEnd}"
+                                   SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                   SelectionStart="{TemplateBinding SelectionStart}"
+                                   Text="{TemplateBinding Text, Mode=TwoWay}"
+                                   TextAlignment="{TemplateBinding TextAlignment}"
+                                   TextWrapping="{TemplateBinding TextWrapping}" />
+                  </Panel>
+                  <ScrollViewer.Styles>
+                    <Style Selector="ScrollContentPresenter#PART_ContentPresenter">
+                      <Setter Property="Cursor" Value="IBeam" />
+                    </Style>
+                  </ScrollViewer.Styles>
+                </ScrollViewer>
+              </DataValidationErrors>
+            </DockPanel>
+          </r:ChamferBorder>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:focus-within">
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Cyan}" />
+    </Style>
+    <Style Selector="^:focus-within /template/ Border#glow">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:error">
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Danger}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Line}" />
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface200}" />
+    </Style>
+    <Style Selector="^.mono">
+      <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Mono}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="^.search">
+      <Setter Property="Padding" Value="12,9" />
+    </Style>
+    <Style Selector="^.search /template/ r|Icon#searchIcon">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^.search:focus-within /template/ r|Icon#searchIcon">
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Cyan}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- A key hint (`rk-kbd`): mono 11/14 inside a line-strong edge. -->
+  <ControlTheme x:Key="Reika.Key" TargetType="ContentControl">
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Mono}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Padding" Value="5,1" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <r:ChamferBorder EdgeBrush="{DynamicResource Reika.Brush.LineStrong}" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" TextElement.Foreground="{TemplateBinding Foreground}" />
+        </r:ChamferBorder>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

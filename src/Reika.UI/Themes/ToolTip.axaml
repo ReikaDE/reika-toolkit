@@ -1,0 +1,33 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Tooltips are not in the design: the menu card's look, smaller (12/16
+     text, 4 × 8 padding), so they read as part of the same family. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="{x:Type ToolTip}" TargetType="ToolTip">
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="MaxWidth" Value="320" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <r:ChamferBorder Background="{DynamicResource Reika.Brush.Surface200}"
+                         EdgeBrush="{DynamicResource Reika.Brush.LineStrong}"
+                         Corners="Diagonal" Chamfer="{DynamicResource Reika.Radius.ChamferSm}"
+                         Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            TextElement.Foreground="{TemplateBinding Foreground}">
+            <ContentPresenter.DataTemplates>
+              <DataTemplate DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" LineHeight="16" />
+              </DataTemplate>
+            </ContentPresenter.DataTemplates>
+          </ContentPresenter>
+        </r:ChamferBorder>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

@@ -29,6 +29,12 @@ public sealed class TrExtension : MarkupExtension
     /// <summary>An attribute of the message instead of its value.</summary>
     public string? Attribute { get; set; }
 
+    /// <summary>
+    /// In capitals, for the design's <c>label</c> style (category headers),
+    /// with the language's rules for case.
+    /// </summary>
+    public bool Upper { get; set; }
+
     /// <summary>The value as a label with its access key (<see cref="Catalog.Label"/>).</summary>
     public bool Label { get; set; }
 
@@ -41,7 +47,11 @@ public sealed class TrExtension : MarkupExtension
         var id = Id;
         var attribute = Attribute;
         var label = Label;
+        var upper = Upper;
         return Localization.Observe(() =>
-            label ? catalog.Label(id) : attribute is null ? catalog.Format(id) : catalog.Attribute(id, attribute)).ToBinding();
+        {
+            var text = label ? catalog.Label(id) : attribute is null ? catalog.Format(id) : catalog.Attribute(id, attribute);
+            return upper ? text.ToUpper(Localization.Culture) : text;
+        }).ToBinding();
     }
 }

@@ -3,24 +3,274 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:Reika.Localization"
+        xmlns:r="using:Reika.UI.Controls"
         x:Class="Reika.Gallery.MainWindow"
         Title="{l:Tr gallery-title}"
-        Width="560" Height="360">
+        Width="1040" Height="700">
+  <Window.Styles>
+    <Style Selector="StackPanel.page">
+      <Setter Property="Margin" Value="32,24,40,48" />
+      <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="Margin" Value="0,16,0,0" />
+    </Style>
+  </Window.Styles>
   <DockPanel>
-    <Menu DockPanel.Dock="Top">
-      <MenuItem Header="{l:Tr gallery-file-menu, Label=True}" />
+    <Menu DockPanel.Dock="Top" Name="MainMenu" Background="{DynamicResource Reika.Brush.Surface100}">
+      <MenuItem Name="FileMenu" Header="{l:Tr gallery-file-menu, Label=True}">
+        <MenuItem Header="{l:Tr gallery-menu-new-window}" InputGesture="Ctrl+N">
+          <MenuItem.Icon>
+            <r:Icon Glyph="window" />
+          </MenuItem.Icon>
+        </MenuItem>
+        <MenuItem Header="{l:Tr gallery-menu-open}" InputGesture="Ctrl+O" />
+        <MenuItem Header="{l:Tr gallery-menu-recent}">
+          <MenuItem Header="{l:Tr gallery-menu-recent-notes}" />
+          <MenuItem Header="{l:Tr gallery-menu-recent-plans}" />
+        </MenuItem>
+        <Separator />
+        <MenuItem Header="{l:Tr gallery-menu-show-hidden}" ToggleType="CheckBox" IsChecked="True" />
+        <MenuItem Header="{l:Tr gallery-menu-view-list}" ToggleType="Radio" GroupName="view" IsChecked="True" />
+        <MenuItem Header="{l:Tr gallery-menu-view-grid}" ToggleType="Radio" GroupName="view" />
+        <Separator />
+        <MenuItem Header="{l:Tr gallery-menu-quit}" InputGesture="Ctrl+Q" IsEnabled="False" />
+      </MenuItem>
+      <MenuItem Header="{l:Tr gallery-menu-edit, Label=True}" />
     </Menu>
-    <StackPanel Margin="16" Spacing="8">
-      <TextBlock x:Name="Greeting" FontSize="18" />
-      <TextBlock x:Name="Storage" />
-      <TextBlock x:Name="Files" />
-      <TextBlock x:Name="Today" />
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,16,0,0">
-        <TextBlock Text="{l:Tr gallery-language}" VerticalAlignment="Center" />
-        <Button x:Name="English" Content="{l:Tr gallery-language-english}" />
-        <Button x:Name="Japanese" Content="{l:Tr gallery-language-japanese}" />
-        <Button x:Name="Pseudo" Content="{l:Tr gallery-language-pseudo}" />
+    <r:PixelLine DockPanel.Dock="Top" Brush="{DynamicResource Reika.Brush.Line}" />
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Reika.Brush.Surface100}" Padding="24,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="16">
+          <TextBlock Text="{l:Tr gallery-theme}" Classes="muted" VerticalAlignment="Center" />
+          <r:Segmented Name="Themes">
+            <r:SegmentedItem Name="Night" Content="{l:Tr gallery-theme-night}" />
+            <r:SegmentedItem Name="Smog" Content="{l:Tr gallery-theme-smog}" />
+          </r:Segmented>
+          <TextBlock Text="{l:Tr gallery-language}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+          <r:Segmented Name="Languages">
+            <r:SegmentedItem Name="English" Content="{l:Tr gallery-language-english}" />
+            <r:SegmentedItem Name="Japanese" Content="{l:Tr gallery-language-japanese}" />
+            <r:SegmentedItem Name="Pseudo" Content="{l:Tr gallery-language-pseudo}" />
+          </r:Segmented>
+        </StackPanel>
+        <TextBlock Text="{l:Tr gallery-title}" Classes="heading" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <r:PixelLine DockPanel.Dock="Top" Brush="{DynamicResource Reika.Brush.Line}" />
+    <Border DockPanel.Dock="Left" Width="208" Background="{DynamicResource Reika.Brush.Surface100}" Padding="8,16">
+      <StackPanel Name="Nav" Spacing="2">
+        <RadioButton GroupName="pages" Tag="controls" Content="{l:Tr gallery-page-controls}" IsChecked="True" />
+        <RadioButton GroupName="pages" Tag="fields" Content="{l:Tr gallery-page-fields}" />
+        <RadioButton GroupName="pages" Tag="menus" Content="{l:Tr gallery-page-menus}" />
+        <RadioButton GroupName="pages" Tag="text" Content="{l:Tr gallery-page-text}" />
+        <RadioButton GroupName="pages" Tag="language" Content="{l:Tr gallery-page-language}" />
       </StackPanel>
-    </StackPanel>
+    </Border>
+    <r:PixelLine DockPanel.Dock="Left" Orientation="Vertical" Brush="{DynamicResource Reika.Brush.Line}" />
+
+    <Panel Name="Pages">
+      <!-- Controls -->
+      <ScrollViewer Tag="controls">
+        <StackPanel Classes="page">
+          <TextBlock Text="{l:Tr gallery-buttons, Upper=True}" Classes="label" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Classes="primary" Content="{l:Tr gallery-button-apply}" />
+            <Button Content="{l:Tr gallery-button-cancel}" />
+            <Button Classes="ghost" Content="{l:Tr gallery-button-details}" />
+            <Button Classes="danger">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <r:Icon Glyph="power" />
+                <TextBlock Text="{l:Tr gallery-button-shut-down}" />
+              </StackPanel>
+            </Button>
+            <Button>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <r:Icon Glyph="lock" />
+                <TextBlock Text="{l:Tr gallery-button-lock}" />
+              </StackPanel>
+            </Button>
+            <Button IsEnabled="False" Content="{l:Tr gallery-button-unavailable}" />
+            <Button Classes="small" Content="{l:Tr gallery-button-details}" />
+          </WrapPanel>
+
+          <TextBlock Text="{l:Tr gallery-toggles, Upper=True}" Classes="label section" />
+          <ToggleSwitch IsChecked="True" Content="{l:Tr gallery-toggle-group}" />
+          <ToggleSwitch Content="{l:Tr gallery-toggle-labels}" />
+
+          <TextBlock Text="{l:Tr gallery-segmented, Upper=True}" Classes="label section" />
+          <r:Segmented SelectedIndex="0">
+            <r:SegmentedItem Content="{l:Tr gallery-position-bottom}" />
+            <r:SegmentedItem Content="{l:Tr gallery-position-top}" />
+            <r:SegmentedItem Content="{l:Tr gallery-position-left}" />
+            <r:SegmentedItem Content="{l:Tr gallery-position-right}" />
+          </r:Segmented>
+
+          <TextBlock Text="{l:Tr gallery-sliders, Upper=True}" Classes="label section" />
+          <Grid ColumnDefinitions="168,320,64" RowDefinitions="Auto,Auto" Width="552" HorizontalAlignment="Left">
+            <TextBlock Text="{l:Tr gallery-volume}" Classes="muted" VerticalAlignment="Center" />
+            <Slider Name="Volume" Grid.Column="1" Minimum="0" Maximum="100" Value="64" />
+            <TextBlock Name="VolumeValue" Grid.Column="2" Classes="mono muted" Margin="12,0,0,0" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="1" Text="{l:Tr gallery-microphone}" Classes="muted" VerticalAlignment="Center" />
+            <Slider Grid.Row="1" Grid.Column="1" Classes="muted" Minimum="0" Maximum="100" Value="35" />
+            <TextBlock Grid.Row="1" Grid.Column="2" Text="{l:Tr gallery-muted}" Classes="mono muted" Margin="12,0,0,0" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Fields and choices -->
+      <ScrollViewer Tag="fields" IsVisible="False">
+        <StackPanel Classes="page">
+          <TextBlock Text="{l:Tr gallery-text-fields, Upper=True}" Classes="label" />
+          <Grid ColumnDefinitions="168,340" RowDefinitions="Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
+            <Grid.Styles>
+              <Style Selector="Grid > TextBlock.muted">
+                <Setter Property="VerticalAlignment" Value="Center" />
+              </Style>
+              <Style Selector="Grid > TextBox">
+                <Setter Property="Margin" Value="0,6" />
+              </Style>
+            </Grid.Styles>
+            <TextBlock Text="{l:Tr gallery-device-name}" Classes="muted" />
+            <TextBox Name="DeviceName" Grid.Column="1" Text="reika-desk" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{l:Tr gallery-device-name-hint}" Classes="hint" Margin="0,0,0,8" />
+            <TextBlock Grid.Row="2" Text="{l:Tr gallery-search}" Classes="muted" />
+            <TextBox Name="Search" Grid.Row="2" Grid.Column="1" Classes="search" PlaceholderText="{l:Tr gallery-search-placeholder}">
+              <TextBox.InnerRightContent>
+                <ContentControl Theme="{StaticResource Reika.Key}" Content="Ctrl K" />
+              </TextBox.InnerRightContent>
+            </TextBox>
+            <TextBlock Grid.Row="3" Text="{l:Tr gallery-command}" Classes="muted" />
+            <TextBox Grid.Row="3" Grid.Column="1" Classes="mono" Text="just aot" />
+            <TextBlock Grid.Row="4" Text="{l:Tr gallery-locked}" Classes="muted" />
+            <TextBox Grid.Row="4" Grid.Column="1" IsEnabled="False" Text="reika-desk" />
+          </Grid>
+
+          <TextBlock Text="{l:Tr gallery-select, Upper=True}" Classes="label section" />
+          <ComboBox Name="Zones" SelectedIndex="3" Width="280">
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC−05:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-new-york}" /></DockPanel></ComboBoxItem>
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC+00:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-london}" /></DockPanel></ComboBoxItem>
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC+01:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-berlin}" /></DockPanel></ComboBoxItem>
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC+09:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-tokyo}" /></DockPanel></ComboBoxItem>
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC+10:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-sydney}" /></DockPanel></ComboBoxItem>
+            <ComboBoxItem><DockPanel><TextBlock DockPanel.Dock="Right" Classes="mono muted" Text="UTC−10:00" Margin="16,0,0,0" /><TextBlock Text="{l:Tr gallery-zone-honolulu}" /></DockPanel></ComboBoxItem>
+          </ComboBox>
+
+          <TextBlock Text="{l:Tr gallery-output, Upper=True}" Classes="label section" />
+          <StackPanel Width="340" HorizontalAlignment="Left">
+            <RadioButton GroupName="output" IsChecked="True">
+              <StackPanel>
+                <TextBlock Text="{l:Tr gallery-output-speakers}" FontWeight="SemiBold" />
+                <TextBlock Text="{l:Tr gallery-output-speakers-detail}" Classes="muted" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton GroupName="output">
+              <StackPanel>
+                <TextBlock Text="{l:Tr gallery-output-headphones}" FontWeight="SemiBold" />
+                <TextBlock Text="{l:Tr gallery-output-headphones-detail}" Classes="muted" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton GroupName="output">
+              <StackPanel>
+                <TextBlock Text="{l:Tr gallery-output-hdmi}" FontWeight="SemiBold" />
+                <TextBlock Text="{l:Tr gallery-output-hdmi-detail}" Classes="muted" />
+              </StackPanel>
+            </RadioButton>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Menus and popups -->
+      <ScrollViewer Tag="menus" IsVisible="False">
+        <StackPanel Classes="page">
+          <WrapPanel ItemSpacing="8">
+            <Button Name="ContextButton" Content="{l:Tr gallery-context}">
+              <Button.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="{l:Tr gallery-menu-new-window}" InputGesture="Ctrl+N" />
+                  <MenuItem Header="{l:Tr gallery-menu-open}" InputGesture="Ctrl+O" />
+                  <Separator />
+                  <MenuItem Header="{l:Tr gallery-menu-show-hidden}" ToggleType="CheckBox" IsChecked="True" />
+                  <MenuItem Header="{l:Tr gallery-menu-quit}" IsEnabled="False" />
+                </ContextMenu>
+              </Button.ContextMenu>
+            </Button>
+            <Button Name="TipButton" Content="{l:Tr gallery-tooltip}" ToolTip.Tip="{l:Tr gallery-tooltip-text}" />
+          </WrapPanel>
+          <WrapPanel ItemSpacing="40" LineSpacing="40" Margin="0,24,0,0">
+            <r:AppletPopup Header="{l:Tr gallery-applet-audio}" Icon="settings" Footer="{l:Tr gallery-applet-footer}">
+              <r:AppletPopup.Actions>
+                <Button Theme="{StaticResource Reika.HeaderButton}" ToolTip.Tip="{l:Tr gallery-applet-settings}">
+                  <r:Icon Glyph="settings" Size="14" />
+                </Button>
+              </r:AppletPopup.Actions>
+              <StackPanel Spacing="8">
+                <TextBlock Text="{l:Tr gallery-output, Upper=True}" Classes="label" />
+                <StackPanel>
+                  <RadioButton GroupName="applet-output" IsChecked="True" Content="{l:Tr gallery-output-speakers}" />
+                  <RadioButton GroupName="applet-output" Content="{l:Tr gallery-output-headphones}" />
+                </StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Name="AppletVolume" Classes="mono muted" />
+                  <TextBlock Text="{l:Tr gallery-volume}" />
+                </DockPanel>
+                <Slider Name="AppletSlider" Minimum="0" Maximum="100" Value="64" />
+              </StackPanel>
+            </r:AppletPopup>
+            <r:AppletPopup Classes="lit" Header="{l:Tr gallery-applet-audio}" Icon="settings" Width="300">
+              <StackPanel Spacing="8">
+                <ToggleSwitch IsChecked="True" Content="{l:Tr gallery-toggle-group}" />
+                <ToggleSwitch Content="{l:Tr gallery-toggle-labels}" />
+              </StackPanel>
+            </r:AppletPopup>
+            <r:DialogCard Header="{l:Tr gallery-dialog-keep}">
+              <TextBlock Text="{l:Tr gallery-dialog-keep-body}" TextWrapping="Wrap" />
+              <r:DialogCard.Actions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{l:Tr gallery-dialog-revert}" />
+                  <Button Classes="primary" Content="{l:Tr gallery-dialog-keep-changes}" />
+                </StackPanel>
+              </r:DialogCard.Actions>
+            </r:DialogCard>
+            <r:DialogCard Tone="Danger" Header="{l:Tr gallery-dialog-delete}">
+              <TextBlock Text="{l:Tr gallery-dialog-delete-body}" TextWrapping="Wrap" />
+              <r:DialogCard.ExtraAction>
+                <Button Classes="ghost" Content="{l:Tr gallery-dialog-keep-editing}" />
+              </r:DialogCard.ExtraAction>
+              <r:DialogCard.Actions>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{l:Tr gallery-button-cancel}" />
+                  <Button Classes="danger" Content="{l:Tr gallery-dialog-delete-confirm}" />
+                </StackPanel>
+              </r:DialogCard.Actions>
+            </r:DialogCard>
+          </WrapPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Text and icons -->
+      <ScrollViewer Tag="text" IsVisible="False">
+        <StackPanel Classes="page">
+          <TextBlock Text="{l:Tr gallery-type-display, Upper=True}" Classes="display" />
+          <TextBlock Text="{l:Tr gallery-type-title}" Classes="title" />
+          <TextBlock Text="{l:Tr gallery-type-heading}" Classes="heading" />
+          <TextBlock Text="{l:Tr gallery-type-label, Upper=True}" Classes="label" />
+          <TextBlock Text="{l:Tr gallery-type-body}" />
+          <TextBlock Text="{l:Tr gallery-type-mono}" Classes="mono" />
+          <TextBlock Text="{l:Tr gallery-icons, Upper=True}" Classes="label section" />
+          <WrapPanel Name="Icons" ItemSpacing="12" LineSpacing="12" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Language -->
+      <ScrollViewer Tag="language" IsVisible="False">
+        <StackPanel Classes="page">
+          <TextBlock x:Name="Greeting" Classes="title" />
+          <TextBlock x:Name="Storage" />
+          <TextBlock x:Name="Files" />
+          <TextBlock x:Name="Today" />
+        </StackPanel>
+      </ScrollViewer>
+    </Panel>
   </DockPanel>
 </Window>

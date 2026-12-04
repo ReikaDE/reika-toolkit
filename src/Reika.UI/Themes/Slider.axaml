@@ -1,0 +1,64 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Slider: a 4 px surface-400 track filled with cyan (ink-muted with the
+     class `muted`), and a 12 × 16 ink block with a cyan edge. Show the value
+     beside it in mono. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="Reika.SliderTrackPart" TargetType="RepeatButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Height="4" VerticalAlignment="Center" Background="{TemplateBinding Background}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
+    <Setter Property="MinWidth" Value="80" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Cyan}" />
+    <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface400}" />
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <r:FocusRing Brush="{DynamicResource Reika.Brush.Cyan}" Offset="0" />
+      </FocusAdornerTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Track Name="PART_Track" Orientation="Horizontal"
+               Minimum="{TemplateBinding Minimum}"
+               Maximum="{TemplateBinding Maximum}"
+               Value="{TemplateBinding Value, Mode=TwoWay}"
+               IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+          <Track.DecreaseButton>
+            <RepeatButton Name="PART_DecreaseButton" Theme="{StaticResource Reika.SliderTrackPart}"
+                          Background="{TemplateBinding Foreground}" />
+          </Track.DecreaseButton>
+          <Track.IncreaseButton>
+            <RepeatButton Name="PART_IncreaseButton" Theme="{StaticResource Reika.SliderTrackPart}"
+                          Background="{TemplateBinding Background}" />
+          </Track.IncreaseButton>
+          <Thumb Name="thumb" Width="12" Height="16">
+            <Thumb.Template>
+              <ControlTemplate>
+                <r:ChamferBorder Background="{DynamicResource Reika.Brush.Ink}"
+                                 EdgeBrush="{DynamicResource Reika.Brush.Cyan}" />
+              </ControlTemplate>
+            </Thumb.Template>
+          </Thumb>
+        </Track>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.muted">
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

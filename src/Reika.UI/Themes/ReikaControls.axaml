@@ -1,0 +1,105 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Reika's control themes and text styles. The values are the design's
+     (its components' CSS), with every color, font, and shadow from the
+     installed theme's resources (ReikaTheme). -->
+<Styles xmlns="https://github.com/avaloniaui"
+        x:Class="Reika.UI.Themes.ReikaControls"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:r="using:Reika.UI.Controls">
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Reika.UI/Themes/Buttons.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Toggle.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Slider.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Segmented.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/TextBox.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Select.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Menus.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/ScrollBar.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/ToolTip.axaml" />
+        <ResourceInclude Source="avares://Reika.UI/Themes/Frames.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Every window: body text in ink on surface-200. -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface200}" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Reika.Type.Body.Size}" />
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Body.LineHeight}" />
+  </Style>
+  <Style Selector="PopupRoot, OverlayPopupHost">
+    <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Ui}" />
+    <Setter Property="FontSize" Value="{DynamicResource Reika.Type.Body.Size}" />
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Body.LineHeight}" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+  </Style>
+
+  <!-- The design's text styles, as classes on TextBlock or ContentPresenter. -->
+  <Style Selector=":is(Control).display">
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Display.LineHeight}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Display.Size}" />
+    <Setter Property="TextElement.FontWeight" Value="{DynamicResource Reika.Type.Display.Weight}" />
+    <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource Reika.Type.Display.LetterSpacing}" />
+  </Style>
+  <Style Selector=":is(Control).title">
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Title.LineHeight}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Title.Size}" />
+    <Setter Property="TextElement.FontWeight" Value="{DynamicResource Reika.Type.Title.Weight}" />
+    <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource Reika.Type.Title.LetterSpacing}" />
+  </Style>
+  <Style Selector=":is(Control).heading">
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Heading.LineHeight}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Heading.Size}" />
+    <Setter Property="TextElement.FontWeight" Value="{DynamicResource Reika.Type.Heading.Weight}" />
+    <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource Reika.Type.Heading.LetterSpacing}" />
+  </Style>
+  <Style Selector=":is(Control).label">
+    <Setter Property="TextBlock.LineHeight" Value="{DynamicResource Reika.Type.Label.LineHeight}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Label.Size}" />
+    <Setter Property="TextElement.FontWeight" Value="{DynamicResource Reika.Type.Label.Weight}" />
+    <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource Reika.Type.Label.LetterSpacing}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+  </Style>
+  <Style Selector=":is(Control).mono">
+    <Setter Property="TextElement.FontFamily" Value="{DynamicResource Reika.Font.Mono}" />
+    <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Mono.Size}" />
+  </Style>
+  <Style Selector=":is(Control).muted">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+  </Style>
+  <Style Selector=":is(Control).hint">
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    <Setter Property="TextElement.FontSize" Value="12" />
+  </Style>
+
+  <!-- The radio diamond (`rk-radio`): a 10 px square on its corner. -->
+  <Style Selector="Border.diamond">
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.LineStrong}" />
+    <Setter Property="RenderTransform" Value="rotate(45deg)" />
+  </Style>
+
+  <!-- The tray menu style's card, shared by menus and the Select list. -->
+  <Style Selector="r|ChamferBorder.menu">
+    <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface200}" />
+    <Setter Property="EdgeBrush" Value="{DynamicResource Reika.Brush.LineStrong}" />
+    <Setter Property="Corners" Value="Diagonal" />
+    <Setter Property="Chamfer" Value="{DynamicResource Reika.Radius.ChamferSm}" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="MaxHeight" Value="480" />
+  </Style>
+
+  <!-- Only the active window shows where typing goes. -->
+  <Style Selector="Window.reika-inactive TextBox">
+    <Setter Property="CaretBrush" Value="Transparent" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource Reika.Brush.Surface400}" />
+  </Style>
+</Styles>

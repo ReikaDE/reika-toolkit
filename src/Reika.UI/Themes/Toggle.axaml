@@ -1,0 +1,64 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- ToggleSwitch as the design's Toggle: a 34 × 16 track, a 10 px knob that
+     moves 18 px in 120 ms; on, the track turns cyan-haze with a cyan edge and
+     glow, the knob cyan. The label follows the track. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="{x:Type ToggleSwitch}" TargetType="ToggleSwitch">
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="FocusAdorner" Value="{StaticResource Reika.FocusRing.Square}" />
+    <Setter Property="KnobTransitions">
+      <Transitions>
+        <DoubleTransition Property="Canvas.Left" Duration="0:0:0.12" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="12" Background="{TemplateBinding Background}"
+                    Margin="{TemplateBinding Padding}">
+          <Panel Width="34" Height="16" VerticalAlignment="Center">
+            <Border Name="glow" BoxShadow="{DynamicResource Reika.Shadow.ToggleGlow}" IsVisible="False" />
+            <r:ChamferBorder Name="track"
+                             Background="{DynamicResource Reika.Brush.Surface300}"
+                             EdgeBrush="{DynamicResource Reika.Brush.LineStrong}" />
+            <Canvas Name="PART_SwitchKnob" Width="18" Height="16" Margin="3,0,0,0" HorizontalAlignment="Left">
+              <Panel Name="PART_MovingKnobs" Width="10" Height="10" Canvas.Top="3">
+                <Border Name="knob" CornerRadius="{DynamicResource Reika.CornerRadius.RadiusSm}"
+                        Background="{DynamicResource Reika.Brush.InkMuted}" />
+              </Panel>
+            </Canvas>
+          </Panel>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            VerticalAlignment="Center"
+                            RecognizesAccessKey="True" />
+          <ContentPresenter Name="PART_OnContentPresenter" IsVisible="False" />
+          <ContentPresenter Name="PART_OffContentPresenter" IsVisible="False" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ ContentPresenter#PART_ContentPresenter:empty">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#glow">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:checked /template/ r|ChamferBorder#track">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.CyanHaze}" />
+      <Setter Property="EdgeBrush" Value="{DynamicResource Reika.Brush.Cyan}" />
+    </Style>
+    <Style Selector="^:checked /template/ Border#knob">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Cyan}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

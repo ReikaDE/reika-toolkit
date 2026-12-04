@@ -1,0 +1,111 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Button: secondary by default; classes primary, ghost, danger, and small.
+     The design's `rk-btn`: chamfer-sm on two corners, 600 13/18, 7 × 16 padding. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <FocusAdornerTemplate x:Key="Reika.FocusRing.Diagonal">
+    <r:FocusRing Brush="{DynamicResource Reika.Brush.Cyan}" Corners="Diagonal"
+                 Chamfer="{DynamicResource Reika.Radius.ChamferSm}" />
+  </FocusAdornerTemplate>
+  <FocusAdornerTemplate x:Key="Reika.FocusRing.Square">
+    <r:FocusRing Brush="{DynamicResource Reika.Brush.Cyan}" />
+  </FocusAdornerTemplate>
+  <FocusAdornerTemplate x:Key="Reika.FocusRing.Inside">
+    <r:FocusRing Brush="{DynamicResource Reika.Brush.Cyan}" Offset="-2" />
+  </FocusAdornerTemplate>
+
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface300}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.LineStrong}" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Reika.Font.Ui}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="LetterSpacing" Value="0.26" />
+    <Setter Property="Padding" Value="16,7" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource Reika.FocusRing.Diagonal}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <r:ChamferBorder Name="frame"
+                         Background="{TemplateBinding Background}"
+                         EdgeBrush="{TemplateBinding BorderBrush}"
+                         Corners="Diagonal"
+                         Chamfer="{DynamicResource Reika.Radius.ChamferSm}"
+                         Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            RecognizesAccessKey="True"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+        </r:ChamferBorder>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface400}" />
+    </Style>
+    <Style Selector="^.primary">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Cyan}" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.OnNeon}" />
+      <Setter Property="BorderBrush" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^.primary:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Ink}" />
+    </Style>
+    <Style Selector="^.ghost">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Cyan}" />
+      <Setter Property="BorderBrush" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^.ghost:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.CyanHaze}" />
+    </Style>
+    <Style Selector="^.danger">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Danger}" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.OnNeon}" />
+      <Setter Property="BorderBrush" Value="{x:Null}" />
+    </Style>
+    <Style Selector="^.small">
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface300}" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+      <Setter Property="BorderBrush" Value="{x:Null}" />
+    </Style>
+  </ControlTheme>
+
+  <!-- The small square buttons of a title bar or a popup's header (`rk-wctl`). -->
+  <ControlTheme x:Key="Reika.HeaderButton" TargetType="Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FocusAdorner" Value="{StaticResource Reika.FocusRing.Square}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            HorizontalAlignment="Center" VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface400}" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    </Style>
+    <Style Selector="^.close:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Danger}" />
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.OnNeon}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

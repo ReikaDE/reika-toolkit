@@ -14,3 +14,10 @@ path = ["src/*/AnalyzerReleases.*.md"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 ReikaDE contributors"
 SPDX-License-Identifier = "CC0-1.0"
+
+# The built-in Night, copied from reika-theme's build (MIT there too).
+[[annotations]]
+path = ["src/Reika.UI/Theme/night.toml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ReikaDE contributors"
+SPDX-License-Identifier = "MIT"

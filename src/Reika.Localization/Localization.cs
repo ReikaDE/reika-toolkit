@@ -28,6 +28,25 @@ public static class Localization
     /// <summary>The language asked for, as a BCP 47 tag (<c>ja-JP</c>).</summary>
     public static string Language => _language;
 
+    /// <summary>
+    /// The culture of <see cref="Language"/> (case rules, formats); the
+    /// invariant culture for the pseudo-locale and unknown tags.
+    /// </summary>
+    public static CultureInfo Culture
+    {
+        get
+        {
+            try
+            {
+                return _language == PseudoLanguage ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(_language);
+            }
+            catch (CultureNotFoundException)
+            {
+                return CultureInfo.InvariantCulture;
+            }
+        }
+    }
+
     /// <summary>Raised after <see cref="Language"/> changes, on the thread that changed it.</summary>
     public static event EventHandler? LanguageChanged;
 

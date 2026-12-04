@@ -59,6 +59,28 @@ public static class ConfigLoader
         return new ConfigSettings(merged, warnings);
     }
 
+    /// <summary>
+    /// Reads one TOML file that is not layered (a theme, for example), with
+    /// the same checks as settings. Errors carry the file, line, and column.
+    /// </summary>
+    public static TomlTable ReadFile(string path)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        string text;
+        try
+        {
+            text = File.ReadAllText(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ConfigException(path, null, null, e.Message);
+        }
+        return Parse(path, text).Table;
+    }
+
+    /// <summary>Parses TOML text, as <see cref="ReadFile"/> reads a file; <paramref name="name"/> names it in errors.</summary>
+    public static TomlTable ParseText(string? name, string text) => Parse(name, text).Table;
+
     /// <summary>Parses one file; TOML errors carry their line and column.</summary>
     internal static (TomlTable Table, DocumentSyntax Document) Parse(string? path, string text)
     {

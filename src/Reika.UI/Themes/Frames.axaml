@@ -1,0 +1,106 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- AppletPopup and DialogCard: chamfered on two corners by `chamfer`, a 1 px
+     line-strong frame, surface-200, floating on `elevation` (a drop shadow,
+     which follows the cut). Class `lit` on an AppletPopup: cyan frame and
+     glow-cyan. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="{x:Type r:AppletPopup}" TargetType="r:AppletPopup">
+    <Setter Property="Width" Value="340" />
+    <Setter Property="MaxHeight" Value="600" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.LineStrong}" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="shadow" Effect="{DynamicResource Reika.Effect.Elevation}">
+          <Border Name="glow">
+            <r:ChamferBorder Background="{DynamicResource Reika.Brush.Surface200}"
+                             EdgeBrush="{TemplateBinding BorderBrush}"
+                             Corners="Diagonal" Chamfer="{DynamicResource Reika.Radius.Chamfer}">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                  <Border Background="{DynamicResource Reika.Brush.Surface300}" Padding="16,8,8,8">
+                    <DockPanel>
+                      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" Margin="0,0,8,0"
+                                  VerticalAlignment="Center">
+                        <ContentPresenter Content="{TemplateBinding Actions}" VerticalAlignment="Center" />
+                        <Button Name="PART_Close" Theme="{StaticResource Reika.HeaderButton}" Classes="close"
+                                IsVisible="{TemplateBinding CanClose}">
+                          <r:Icon Glyph="close" Size="12" />
+                        </Button>
+                      </StackPanel>
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <r:Icon Glyph="{TemplateBinding Icon}" Size="16" VerticalAlignment="Center"
+                                Foreground="{DynamicResource Reika.Brush.Cyan}" />
+                        <ContentPresenter Content="{TemplateBinding Header}" Classes="heading" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                  <r:PixelLine Brush="{DynamicResource Reika.Brush.Line}" />
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" IsVisible="{TemplateBinding Footer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <r:PixelLine Brush="{DynamicResource Reika.Brush.Line}" />
+                  <ContentPresenter Content="{TemplateBinding Footer}" Padding="16,8" TextElement.FontSize="12" />
+                </StackPanel>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                  <ContentPresenter Name="PART_ContentPresenter"
+                                    Content="{TemplateBinding Content}"
+                                    ContentTemplate="{TemplateBinding ContentTemplate}"
+                                    Padding="16,12,16,16" />
+                </ScrollViewer>
+              </DockPanel>
+            </r:ChamferBorder>
+          </Border>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^.lit">
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Cyan}" />
+    </Style>
+    <Style Selector="^.lit /template/ Border#glow">
+      <Setter Property="Effect" Value="{DynamicResource Reika.Effect.GlowCyan}" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type r:DialogCard}" TargetType="r:DialogCard">
+    <Setter Property="Width" Value="420" />
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Cyan}" />
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Effect="{DynamicResource Reika.Effect.Elevation}">
+          <r:ChamferBorder Background="{DynamicResource Reika.Brush.Surface200}"
+                           EdgeBrush="{DynamicResource Reika.Brush.LineStrong}"
+                           Corners="Diagonal" Chamfer="{DynamicResource Reika.Radius.Chamfer}"
+                           AccentSide="Top" AccentBrush="{TemplateBinding BorderBrush}"
+                           Padding="24,16,24,16">
+            <StackPanel Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <r:Icon Glyph="{TemplateBinding ShownIcon}" Size="20" VerticalAlignment="Center"
+                        Foreground="{TemplateBinding BorderBrush}" />
+                <ContentPresenter Content="{TemplateBinding Header}" Classes="title" VerticalAlignment="Center" />
+              </StackPanel>
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+              <DockPanel Margin="0,8,0,0">
+                <ContentPresenter DockPanel.Dock="Left" Content="{TemplateBinding ExtraAction}" />
+                <ContentPresenter Content="{TemplateBinding Actions}" HorizontalAlignment="Right" />
+              </DockPanel>
+            </StackPanel>
+          </r:ChamferBorder>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:attention">
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Amber}" />
+    </Style>
+    <Style Selector="^:danger">
+      <Setter Property="BorderBrush" Value="{DynamicResource Reika.Brush.Danger}" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>

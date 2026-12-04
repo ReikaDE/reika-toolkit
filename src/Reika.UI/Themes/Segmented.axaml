@@ -1,0 +1,59 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Segmented (`rk-seg`): options in a row on surface-100 inside a
+     line-strong edge; the chosen one cyan on cyan-haze with a 2 px cyan
+     underline. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:r="using:Reika.UI.Controls">
+  <ControlTheme x:Key="{x:Type r:Segmented}" TargetType="r:Segmented">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" />
+      </ItemsPanelTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <r:ChamferBorder Background="{DynamicResource Reika.Brush.Surface100}"
+                         EdgeBrush="{DynamicResource Reika.Brush.LineStrong}">
+          <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </r:ChamferBorder>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type r:SegmentedItem}" TargetType="r:SegmentedItem">
+    <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Padding" Value="12,6" />
+    <Setter Property="FocusAdorner" Value="{StaticResource Reika.FocusRing.Square}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <r:ChamferBorder Name="frame"
+                         Background="{TemplateBinding Background}"
+                         AccentBrush="{DynamicResource Reika.Brush.Cyan}"
+                         Padding="{TemplateBinding Padding}">
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            VerticalAlignment="Center"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+        </r:ChamferBorder>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Ink}" />
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.Surface300}" />
+    </Style>
+    <Style Selector="^:selected">
+      <Setter Property="Foreground" Value="{DynamicResource Reika.Brush.Cyan}" />
+      <Setter Property="Background" Value="{DynamicResource Reika.Brush.CyanHaze}" />
+    </Style>
+    <Style Selector="^:selected /template/ r|ChamferBorder#frame">
+      <Setter Property="AccentSide" Value="Bottom" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
