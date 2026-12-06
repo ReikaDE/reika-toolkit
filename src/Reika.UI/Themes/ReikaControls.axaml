@@ -65,6 +65,12 @@
     <Setter Property="TextElement.LetterSpacing" Value="{DynamicResource Reika.Type.Label.LetterSpacing}" />
     <Setter Property="TextElement.Foreground" Value="{DynamicResource Reika.Brush.InkMuted}" />
   </Style>
+  <!-- A line is as tall as its style says, but the glyphs are not cut off
+       at its edge, as on the web: descenders at Display size, and fallback
+       fonts (Noto Sans JP, the pseudo-locale's accents) reach below it. -->
+  <Style Selector=":is(TextBlock).display, :is(TextBlock).title, :is(TextBlock).heading, :is(TextBlock).label">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
   <Style Selector=":is(Control).mono">
     <Setter Property="TextElement.FontFamily" Value="{DynamicResource Reika.Font.Mono}" />
     <Setter Property="TextElement.FontSize" Value="{DynamicResource Reika.Type.Mono.Size}" />
