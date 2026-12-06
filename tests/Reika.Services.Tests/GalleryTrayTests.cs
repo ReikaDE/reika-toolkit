@@ -31,8 +31,9 @@ public sealed class GalleryTrayTests
             script: """
                 wait-windows 1 20000
                 wait 5000
-                # No Activate: the menu opens instead.
-                click 612 458
+                # No Activate: the menu opens instead. Near the button's
+                # corner, away from its letter.
+                click 599 445
                 wait 2500
                 click 320 200
                 wait 1500

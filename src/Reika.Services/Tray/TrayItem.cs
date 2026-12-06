@@ -121,8 +121,12 @@ public sealed class TrayItem : IDisposable
     /// <summary>Whether it has a menu the tray shows (a <c>com.canonical.dbusmenu</c>).</summary>
     public bool HasMenu => _menu.ToString() is not ("/" or "");
 
-    /// <summary>A name to show: the title, the id, or the bus name.</summary>
-    public string Name => Title.Length > 0 ? Title : Id.Length > 0 ? Id : BusName;
+    /// <summary>
+    /// A name to show: the title, the tooltip's title (Electron's items have
+    /// no title), the id, or the bus name.
+    /// </summary>
+    public string Name =>
+        Title.Length > 0 ? Title : ToolTipTitle.Length > 0 ? ToolTipTitle : Id.Length > 0 ? Id : BusName;
 
     /// <summary>Its state or properties changed.</summary>
     public event EventHandler? Changed;
@@ -179,14 +183,23 @@ public sealed class TrayItem : IDisposable
         }
         _refreshing = true;
         Refreshes++;
-        var read = await Calls.Run(() => _proxy.GetPropertiesAsync(), _host.Options.PropertiesTimeout);
+        var read = await Calls.Run(GetAllAsync, _host.Options.PropertiesTimeout);
         _refreshing = false;
         if (_disposed)
             return;
         if (read.Ok)
         {
             _failures = 0;
-            Apply(read.Value!);
+            try
+            {
+                Apply(read.Value!);
+            }
+            catch (Exception e)
+            {
+                State = TrayItemState.NotResponding;
+                Problem = $"{e.GetType().Name}: {e.Message}";
+                _host.Report($"{Service}: properties could not be read: {Problem}");
+            }
         }
         else
         {
@@ -198,7 +211,14 @@ public sealed class TrayItem : IDisposable
             _host.Report($"{Service}: properties: {read.Problem}; asking again in {wait.TotalSeconds:F0} s");
             _host.Later(wait, () => _ = RefreshAsync());
         }
-        Changed?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception e)
+        {
+            _host.Report($"{Service}: a Changed handler failed: {e}");
+        }
         if (_again)
         {
             _again = false;
@@ -206,35 +226,81 @@ public sealed class TrayItem : IDisposable
         }
     }
 
-    void Apply(StatusNotifierItemProperties p)
+    /// <summary>
+    /// Properties.GetAll, read here rather than by the generated proxy,
+    /// which stops at the first property it does not know (Electron sends
+    /// WindowId and overlay icons; Steam, Ayatana's own).
+    /// </summary>
+    Task<Dictionary<string, VariantValue>> GetAllAsync()
     {
+        MessageBuffer message;
+        using (var writer = _connection.GetMessageWriter())
+        {
+            writer.WriteMethodCallHeader(BusName, ObjectPath, "org.freedesktop.DBus.Properties", "GetAll", "s");
+            writer.WriteString("org.kde.StatusNotifierItem");
+            message = writer.CreateMessage();
+        }
+        return _connection.CallMethodAsync(message, static (Message m, object? _) =>
+            m.GetBodyReader().ReadDictionaryOfStringToVariantValue(), null);
+    }
+
+    /// <summary>
+    /// The properties the tray uses. Each is read on its own: one missing
+    /// or of the wrong type is its default, and the rest still count.
+    /// </summary>
+    void Apply(Dictionary<string, VariantValue> p)
+    {
+        VariantValue? Get(string key) => p.TryGetValue(key, out var v) ? Unwrap(v) : default(VariantValue?);
+        string Text(string key) => Get(key) is { Type: VariantValueType.String } v ? v.GetString() : "";
+
         var first = State != TrayItemState.Ready;
         State = TrayItemState.Ready;
         Problem = null;
-        Id = p.Id ?? "";
-        Title = p.Title ?? "";
-        Category = p.Category ?? "";
-        Status = p.Status switch
+        Id = Text("Id");
+        Title = Text("Title");
+        Category = Text("Category");
+        Status = Text("Status") switch
         {
             "Passive" => TrayItemStatus.Passive,
             "NeedsAttention" => TrayItemStatus.NeedsAttention,
             _ => TrayItemStatus.Active,
         };
-        IconName = p.IconName ?? "";
-        IconPixmaps = Pixmaps(p.IconPixmap);
-        ToolTipTitle = p.ToolTip.Item3 ?? "";
-        ToolTipText = p.ToolTip.Item4 ?? "";
-        ItemIsMenu = p.ItemIsMenu;
-        _menu = p.Menu;
+        IconName = Text("IconName");
+        IconPixmaps = Get("IconPixmap") is { Type: VariantValueType.Array } pixmaps ? Pixmaps(pixmaps) : [];
+        var tip = Get("ToolTip");
+        ToolTipTitle = tip is { Type: VariantValueType.Struct, Count: 4 } t && t.GetItem(2) is { Type: VariantValueType.String } tt ? tt.GetString() : "";
+        ToolTipText = tip is { Type: VariantValueType.Struct, Count: 4 } u && u.GetItem(3) is { Type: VariantValueType.String } ut ? ut.GetString() : "";
+        ItemIsMenu = Get("ItemIsMenu") is { Type: VariantValueType.Bool } menu && menu.GetBool();
+        _menu = Get("Menu") switch
+        {
+            { Type: VariantValueType.ObjectPath } path => path.GetObjectPath(),
+            // Some programs send the path as a string.
+            { Type: VariantValueType.String } text when text.GetString().StartsWith('/') => new ObjectPath(text.GetString()),
+            _ => "/",
+        };
         if (first)
             _host.Report($"{Service}: '{Name}', {Status}, icon '{IconName}' and {IconPixmaps.Count} pixmaps, {(HasMenu ? $"menu {_menu}" : "no menu")}");
     }
 
-    static TrayPixmap[] Pixmaps((int, int, byte[])[]? pixmaps) =>
-        (pixmaps ?? [])
-            .Where(p => p.Item1 is > 0 and <= 1024 && p.Item2 is > 0 and <= 1024 && p.Item3?.Length == p.Item1 * p.Item2 * 4)
-            .Select(p => new TrayPixmap(p.Item1, p.Item2, p.Item3))
-            .ToArray();
+    static VariantValue Unwrap(VariantValue value) =>
+        value.Type == VariantValueType.Variant ? value.GetVariantValue() : value;
+
+    static TrayPixmap[] Pixmaps(VariantValue pixmaps)
+    {
+        var all = new List<TrayPixmap>();
+        for (var i = 0; i < pixmaps.Count; i++)
+        {
+            if (pixmaps.GetItem(i) is not { Type: VariantValueType.Struct, Count: 3 } p
+                || p.GetItem(0) is not { Type: VariantValueType.Int32 } w
+                || p.GetItem(1) is not { Type: VariantValueType.Int32 } h
+                || p.GetItem(2) is not { Type: VariantValueType.Array, ItemType: VariantValueType.Byte } bytes)
+                continue;
+            int width = w.GetInt32(), height = h.GetInt32();
+            if (width is > 0 and <= 1024 && height is > 0 and <= 1024 && bytes.Count == width * height * 4)
+                all.Add(new TrayPixmap(width, height, bytes.GetArray<byte>()));
+        }
+        return [.. all];
+    }
 
     /// <summary>
     /// A left click. If the item is a menu, or the program does not take
@@ -288,8 +354,26 @@ public sealed class TrayItem : IDisposable
         }
         var took = Stopwatch.StartNew();
         var proxy = new dbusmenu(_connection, BusName, _menu);
-        // Some programs build the menu here; an answer is not needed.
-        await Calls.Run(() => proxy.AboutToShowAsync(0), options.AboutToShowTimeout);
+        // Programs such as fcitx5 build the menu here: they answer that it
+        // needs an update and send LayoutUpdated when it is built. Until
+        // then, GetLayout gives the old menu.
+        var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var watching = await Calls.Run(async () => await proxy.WatchLayoutUpdatedAsync(_ => updated.TrySetResult(), emitOnCapturedContext: false),
+            options.AboutToShowTimeout);
+        try
+        {
+            var about = await Calls.Run(() => proxy.AboutToShowAsync(0), options.AboutToShowTimeout);
+            if (about is { Ok: true, Value: true } && watching.Ok)
+            {
+                var wait = options.AboutToShowTimeout - took.Elapsed;
+                if (wait > TimeSpan.Zero)
+                    await Task.WhenAny(updated.Task, Task.Delay(wait));
+            }
+        }
+        finally
+        {
+            watching.Value?.Dispose();
+        }
         var left = options.MenuTimeout - took.Elapsed;
         var layout = await Calls.Run(() => proxy.GetLayoutAsync(0, -1, []), left > TimeSpan.Zero ? left : TimeSpan.FromMilliseconds(1));
         TrayMenu menu;

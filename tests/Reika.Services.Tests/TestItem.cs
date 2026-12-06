@@ -8,7 +8,7 @@ using Tmds.DBus.Protocol;
 namespace Reika.Services.Tests;
 
 /// <summary>How a test item behaves (the misbehaving items of the tray spike, and more).</summary>
-enum Behavior
+public enum Behavior
 {
     /// <summary>A menu with entries, a submenu, a check entry, a radio pair, and a separator.</summary>
     Normal,
@@ -39,6 +39,19 @@ enum Behavior
 
     /// <summary>A click opens the menu (ItemIsMenu), and GetLayout answers after 300 ms.</summary>
     IsSlowMenu,
+
+    /// <summary>
+    /// Like fcitx5: AboutToShow answers that the menu needs an update, and
+    /// the full menu comes 100 ms later with LayoutUpdated; before that,
+    /// GetLayout gives two entries.
+    /// </summary>
+    LazyMenu,
+
+    /// <summary>Properties as Electron's items send them (Vesktop, Claude): more than the spec's, and no title.</summary>
+    ElectronProperties,
+
+    /// <summary>Properties as Steam sends them: no tooltip, pixmap, or ItemIsMenu, and Ayatana's own.</summary>
+    SteamProperties,
 }
 
 /// <summary>A program with one tray item, on a connection of its own.</summary>
@@ -117,6 +130,47 @@ sealed class TestItem : IAsyncDisposable
         return default;
     }
 
+    static VariantValue NoPixmaps() => new Array<Struct<int, int, Array<byte>>>().AsVariantValue();
+
+    static Dictionary<string, VariantValue> ElectronSet() => new()
+    {
+        ["AttentionIconName"] = VariantValue.String(""),
+        ["AttentionIconPixmap"] = NoPixmaps(),
+        ["AttentionMovieName"] = VariantValue.String(""),
+        ["Category"] = VariantValue.String("ApplicationStatus"),
+        ["IconPixmap"] = new Array<Struct<int, int, Array<byte>>>
+        {
+            new Struct<int, int, Array<byte>>(2, 2, new Array<byte>(new byte[16])),
+        }.AsVariantValue(),
+        ["Id"] = VariantValue.String("vesktop_status_icon_1"),
+        ["ItemIsMenu"] = VariantValue.Bool(false),
+        ["Menu"] = VariantValue.ObjectPath("/Menu"),
+        ["OverlayIconName"] = VariantValue.String(""),
+        ["OverlayIconPixmap"] = NoPixmaps(),
+        ["Status"] = VariantValue.String("Active"),
+        ["Title"] = VariantValue.String(""),
+        ["ToolTip"] = new Struct<string, Array<Struct<int, int, Array<byte>>>, string, string>(
+            "", new Array<Struct<int, int, Array<byte>>>(), "Vesktop", "").AsVariantValue(),
+        ["WindowId"] = VariantValue.Int32(0),
+    };
+
+    static Dictionary<string, VariantValue> SteamSet() => new()
+    {
+        ["Id"] = VariantValue.String("steam"),
+        ["Category"] = VariantValue.String("ApplicationStatus"),
+        ["Status"] = VariantValue.String("Active"),
+        ["IconName"] = VariantValue.String("steam_tray_mono"),
+        ["IconAccessibleDesc"] = VariantValue.String(""),
+        ["AttentionIconName"] = VariantValue.String(""),
+        ["AttentionAccessibleDesc"] = VariantValue.String(""),
+        ["Title"] = VariantValue.String("Steam"),
+        ["IconThemePath"] = VariantValue.String("/nonexistent/Steam/public"),
+        ["Menu"] = VariantValue.ObjectPath("/Menu"),
+        ["XAyatanaLabel"] = VariantValue.String(""),
+        ["XAyatanaLabelGuide"] = VariantValue.String(""),
+        ["XAyatanaOrderingIndex"] = VariantValue.UInt32(0),
+    };
+
     sealed class Properties(TestItem item) : IStatusNotifierItemProperties
     {
         public string Category => "ApplicationStatus";
@@ -143,6 +197,13 @@ sealed class TestItem : IAsyncDisposable
                 var read = Interlocked.Increment(ref item.PropertyReads);
                 if (item.Behavior == Behavior.PropertiesHang || (item.Behavior == Behavior.PropertiesLate && read == 1))
                     await Task.Delay(Timeout.Infinite);
+                if (item.Behavior is Behavior.ElectronProperties or Behavior.SteamProperties)
+                {
+                    using var writer = context.CreateReplyWriter("a{sv}");
+                    writer.WriteDictionary(item.Behavior == Behavior.ElectronProperties ? ElectronSet() : SteamSet());
+                    context.Reply(writer.CreateMessage());
+                    return;
+                }
                 if (item.Behavior == Behavior.PropertiesMalformed)
                 {
                     using var writer = context.CreateReplyWriter("s");
@@ -179,6 +240,7 @@ sealed class TestItem : IAsyncDisposable
         : DBusHandler(item._connection, "/Menu", false, handleOnCapturedContext: false), IdbusmenuHandler
     {
         int _radio = 1;
+        volatile bool _built;
 
         sealed class MenuProperties : IdbusmenuProperties
         {
@@ -222,6 +284,9 @@ sealed class TestItem : IAsyncDisposable
                 await Task.Delay(Timeout.Infinite);
             if (item.Behavior is Behavior.MenuSlow or Behavior.IsSlowMenu)
                 await Task.Delay(300);
+            if (item.Behavior == Behavior.LazyMenu && !_built)
+                return (1, (0, P(("children-display", VariantValue.String("submenu"))),
+                    [Entry(1, P(("label", VariantValue.String("Old one")))), Entry(2, P(("label", VariantValue.String("Old two"))))]));
             VariantValue[] entries =
             [
                 Entry(1, P(("label", VariantValue.String($"_Open {item.Title}")))),
@@ -260,7 +325,14 @@ sealed class TestItem : IAsyncDisposable
         public ValueTask<bool> AboutToShowAsync(int id)
         {
             item.Calls.Enqueue($"AboutToShow {id}");
-            return ValueTask.FromResult(false);
+            if (item.Behavior != Behavior.LazyMenu)
+                return ValueTask.FromResult(false);
+            _ = Task.Delay(100).ContinueWith(_ =>
+            {
+                _built = true;
+                dbusmenuSignal.EmitLayoutUpdated(item._connection, "/Menu", 2, 0);
+            }, TaskScheduler.Default);
+            return ValueTask.FromResult(true);
         }
     }
 }

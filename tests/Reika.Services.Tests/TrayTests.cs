@@ -120,6 +120,19 @@ public sealed class TrayTests : IAsyncLifetime
         Assert.Equal((2, 1, 8), (pixmap.Width, pixmap.Height, pixmap.Pixels.Length));
     }
 
+    [Theory]
+    [InlineData(Behavior.ElectronProperties, "Vesktop", "Vesktop")]
+    [InlineData(Behavior.SteamProperties, "Steam", "")]
+    public async Task RealProgramsPropertiesAreRead(Behavior behavior, string name, string toolTip)
+    {
+        var host = await HostAsync();
+        var item = await ItemOfAsync(host, await ItemAsync(behavior));
+        Assert.Equal(name, item.Name);
+        Assert.Equal(toolTip, item.ToolTipTitle);
+        Assert.True(item.HasMenu);
+        Assert.Equal(TrayMenuState.Ready, (await item.GetMenuAsync()).State);
+    }
+
     [Fact]
     public async Task MenusArriveWithTheirEntriesAndTakeClicks()
     {
@@ -171,6 +184,16 @@ public sealed class TrayTests : IAsyncLifetime
         Assert.Equal(TrayMenuState.NotResponding, menu.State);
         Assert.Empty(menu.Entries);
         Assert.InRange(took.ElapsedMilliseconds, 700, 2000);
+    }
+
+    [Fact]
+    public async Task AMenuBuiltOnAboutToShowArrivesBuilt()
+    {
+        var host = await HostAsync();
+        var item = await ItemOfAsync(host, await ItemAsync(Behavior.LazyMenu));
+        var menu = await item.GetMenuAsync();
+        Assert.Equal(TrayMenuState.Ready, menu.State);
+        Assert.Equal(10, menu.Entries.Count);
     }
 
     [Fact]
