@@ -131,6 +131,31 @@ sealed class GalleryPanel : ShellWindow
 
     void Log(string what) => Console.WriteLine($"panel {OutputName}: {what}");
 
+    /// <summary>
+    /// <c>--grow-menu</c>: a menu with one entry that gets eight more while
+    /// open, as a menu filled in place; logs where its popup is before and
+    /// after.
+    /// </summary>
+    public void GrowMenu()
+    {
+        var menu = new MenuFlyout();
+        var first = Item(() => Strings.GalleryTrayLoading, () => { });
+        menu.Items.Add(first);
+        void Where(string when)
+        {
+            if (TopLevel.GetTopLevel(first) is WindowBase popup)
+                Log($"grow menu {when}: at {popup.PointToScreen(default)}, {popup.Bounds.Width}x{popup.Bounds.Height}");
+        }
+        menu.Opened += (_, _) => DispatcherTimer.RunOnce(() =>
+        {
+            Where("opened");
+            for (var i = 0; i < 8; i++)
+                menu.Items.Add(Item(() => Strings.GalleryPanelLock, () => { }));
+            DispatcherTimer.RunOnce(() => Where("grown"), TimeSpan.FromSeconds(1));
+        }, TimeSpan.FromSeconds(1));
+        menu.ShowAt(this);
+    }
+
     static MenuItem Item(Func<string> text, Action action)
     {
         var item = new MenuItem();

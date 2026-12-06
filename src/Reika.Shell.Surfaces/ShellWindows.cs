@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 ReikaDE contributors
+// SPDX-License-Identifier: MIT
+
+using Avalonia.Threading;
+
+namespace Reika.Shell.Surfaces;
+
+/// <summary>
+/// Every program's windows, the virtual desktops, the primary screen, and
+/// the compositor's requests for the launcher, kept current from a
+/// connection of the shell's own. Only a program in the <c>windows</c>
+/// privilege group sees the window list and the shell protocol; others get
+/// empty lists. Everything here is used on the UI thread, and the events are
+/// raised there.
+/// </summary>
+public static class ShellWindows
+{
+    static WindowWatcher? _watcher;
+    static TaskCompletionSource? _known;
+    static WindowWatcher.Snapshot _current = new([], [], null, false, false, false);
+
+    /// <summary>The windows, oldest first. Empty until <see cref="WhenKnownAsync"/> completes.</summary>
+    public static IReadOnlyList<ShellToplevel> Windows => Current.Windows;
+
+    /// <summary>The desktops, in order.</summary>
+    public static IReadOnlyList<ShellDesktop> Desktops => Current.Desktops;
+
+    /// <summary>
+    /// The primary screen's output name, as the compositor decides it
+    /// (<c>primary = true</c> in its settings, otherwise the leftmost).
+    /// <c>null</c> without the shell protocol.
+    /// </summary>
+    public static string? PrimaryOutput => Current.PrimaryOutput;
+
+    /// <summary>Whether the window list is offered (the <c>windows</c> group).</summary>
+    public static bool HasWindowList => Current.HasWindowList;
+
+    /// <summary>Whether <c>reika_shell_v1</c> is offered: the extras, the launcher, the primary screen.</summary>
+    public static bool HasShell => Current.HasShell;
+
+    /// <summary>Whether the desktops are offered.</summary>
+    public static bool HasDesktops => Current.HasDesktops;
+
+    /// <summary>The window that has the keyboard, if one does.</summary>
+    public static ShellToplevel? Active => Windows.FirstOrDefault(w => w.IsActive);
+
+    static WindowWatcher.Snapshot Current
+    {
+        get
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            return _current;
+        }
+    }
+
+    /// <summary>Raised after <see cref="Windows"/> changed.</summary>
+    public static event EventHandler? WindowsChanged;
+
+    /// <summary>Raised after <see cref="Desktops"/> changed.</summary>
+    public static event EventHandler? DesktopsChanged;
+
+    /// <summary>Raised after <see cref="PrimaryOutput"/> changed.</summary>
+    public static event EventHandler? PrimaryOutputChanged;
+
+    /// <summary>Raised when the compositor asks for the launcher, with the output it should open on.</summary>
+    public static event EventHandler<string>? LauncherRequested;
+
+    /// <summary>Raised when the connection ended (the compositor went away).</summary>
+    public static event EventHandler? Lost;
+
+    /// <summary>
+    /// Connects, if not yet, and completes on the UI thread once the first
+    /// state is known.
+    /// </summary>
+    public static Task WhenKnownAsync()
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (_known is not null)
+            return _known.Task;
+        _known = new TaskCompletionSource();
+        var watcher = WindowWatcher.Connect();
+        watcher.Changed += s => Dispatcher.UIThread.Post(() => Update(s));
+        watcher.Launcher += output => Dispatcher.UIThread.Post(() => LauncherRequested?.Invoke(null, output));
+        watcher.Lost += () => Dispatcher.UIThread.Post(() => Lost?.Invoke(null, EventArgs.Empty));
+        _watcher = watcher;
+        watcher.Start();
+        return _known.Task;
+    }
+
+    /// <summary>Raises a window and gives it the keyboard (restoring it if minimized).</summary>
+    public static void Activate(ShellToplevel window) => _watcher?.Activate(window.Id);
+
+    /// <summary>Minimizes or restores a window.</summary>
+    public static void SetMinimized(ShellToplevel window, bool minimized) => _watcher?.SetMinimized(window.Id, minimized);
+
+    /// <summary>Maximizes or restores a window.</summary>
+    public static void SetMaximized(ShellToplevel window, bool maximized) => _watcher?.SetMaximized(window.Id, maximized);
+
+    /// <summary>Makes a window fullscreen on its screen, or not.</summary>
+    public static void SetFullscreen(ShellToplevel window, bool fullscreen) => _watcher?.SetFullscreen(window.Id, fullscreen);
+
+    /// <summary>Asks a window to close; its program may ask first.</summary>
+    public static void Close(ShellToplevel window) => _watcher?.Close(window.Id);
+
+    /// <summary>
+    /// What a click on a task button does: the active window minimizes,
+    /// any other comes forward.
+    /// </summary>
+    public static void Toggle(ShellToplevel window)
+    {
+        if (window.IsActive && !window.IsMinimized)
+            SetMinimized(window, true);
+        else
+            Activate(window);
+    }
+
+    /// <summary>Shows a desktop.</summary>
+    public static void ActivateDesktop(ShellDesktop desktop) => _watcher?.ActivateDesktop(desktop.Id);
+
+    static void Update(WindowWatcher.Snapshot next)
+    {
+        var before = _current;
+        _current = next;
+        _known?.TrySetResult();
+        if (!before.Windows.SequenceEqual(next.Windows))
+            WindowsChanged?.Invoke(null, EventArgs.Empty);
+        if (!before.Desktops.SequenceEqual(next.Desktops))
+            DesktopsChanged?.Invoke(null, EventArgs.Empty);
+        if (before.PrimaryOutput != next.PrimaryOutput)
+            PrimaryOutputChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>For tests: a state as the watcher would deliver it.</summary>
+    internal static void Set(IReadOnlyList<ShellToplevel> windows, IReadOnlyList<ShellDesktop> desktops, string? primary)
+    {
+        _known ??= new TaskCompletionSource();
+        Update(new WindowWatcher.Snapshot(windows, desktops, primary, true, true, true));
+    }
+
+    /// <summary>For tests: forgets everything.</summary>
+    internal static void Reset()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        _known = null;
+        _current = new([], [], null, false, false, false);
+        WindowsChanged = null;
+        DesktopsChanged = null;
+        PrimaryOutputChanged = null;
+        LauncherRequested = null;
+        Lost = null;
+    }
+}

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace Reika.Shell.Surfaces;
 
-/// <summary>The few libc calls the output watcher's connection needs.</summary>
+/// <summary>The few libc calls the shell's own connections need.</summary>
 static partial class Native
 {
     public const short PollIn = 0x001;
@@ -30,6 +30,9 @@ static partial class Native
 
     [LibraryImport("libc", EntryPoint = "write", SetLastError = true)]
     public static unsafe partial nint Write(int fd, void* buffer, nuint count);
+
+    [LibraryImport("libc", EntryPoint = "read", SetLastError = true)]
+    public static unsafe partial nint Read(int fd, void* buffer, nuint count);
 
     [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
     public static partial int Close(int fd);

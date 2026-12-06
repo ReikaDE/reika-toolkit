@@ -14,4 +14,10 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ReikaDE/reika-toolkit</RepositoryUrl>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- reika-protocols' checkout, beside this one unless REIKA_PROTOCOLS_DIR
+         says where (CI checks it out at the pinned revision). -->
+    <ReikaProtocolsDir Condition="'$(ReikaProtocolsDir)' == ''">$(REIKA_PROTOCOLS_DIR)</ReikaProtocolsDir>
+    <ReikaProtocolsDir Condition="'$(ReikaProtocolsDir)' == ''">$(MSBuildThisFileDirectory)../reika-protocols</ReikaProtocolsDir>
+  </PropertyGroup>
 </Project>

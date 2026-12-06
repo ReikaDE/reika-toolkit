@@ -8,8 +8,8 @@ using Reika.UI.Tests;
 namespace Reika.Shell.Surfaces.Tests;
 
 /// <summary>
-/// The gallery's panel and lock under <c>reika-comp</c> headless, with
-/// monitors plugged in and out by the compositor's script.
+/// The gallery's panel, lock, and window list under <c>reika-comp</c>
+/// headless, with monitors plugged in and out by the compositor's script.
 /// </summary>
 public sealed class CompositorTests
 {
@@ -75,6 +75,58 @@ public sealed class CompositorTests
         // "ab" and Enter, typed into a lock window.
         await lines.WaitFor(l => l == "lock: unlocked");
         Assert.DoesNotContain(lines.All, l => l.StartsWith("lock: finished", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheWindowListTheDesktopsAndTheLauncher()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var gallery = new FileInfo(HeadlessCompositor.Gallery);
+        var path = gallery.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? gallery.FullName;
+        using var comp = await HeadlessCompositor.StartAsync(program!,
+            outputs: ["640x480", "640x480"],
+            settings: $"""
+                version = 1
+
+                [desktops]
+                count = 3
+                names = ["Ops", "Net"]
+
+                [privileged]
+                "{path}" = ["windows"]
+                """,
+            script: """
+                wait-windows 1 20000
+                wait 6000
+                move 900 100
+                key meta
+                wait 60000
+                """);
+        using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--windows-act"]));
+
+        await lines.WaitFor(l => l == "windows: known, list True, shell True, desktops True");
+        await lines.WaitFor(l => l == "primary: HEADLESS-1");
+        await lines.WaitFor(l => l.StartsWith("desktops: 1 Ops*, 2 Net, 3 ", StringComparison.Ordinal));
+        await lines.WaitFor(l => l.StartsWith("windows: 1 ", StringComparison.Ordinal)
+            && l.Contains(" desktop 1 states Activated attention False on HEADLESS-1", StringComparison.Ordinal));
+        // Its own window, driven through the list and the desktops.
+        await lines.WaitFor(l => l == "act: on desktop 2");
+        await lines.WaitFor(l => l == "act: minimized");
+        await lines.WaitFor(l => l == "act: restored");
+        // A tap of Meta with the pointer on the second screen.
+        await lines.WaitFor(l => l == "launcher: HEADLESS-2");
+    }
+
+    [Fact]
+    public async Task OtherProgramsSeeNoWindows()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        using var comp = await HeadlessCompositor.StartAsync(program!, script: "wait 60000");
+        using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--windows"]));
+        await lines.WaitFor(l => l.StartsWith("windows: known, ", StringComparison.Ordinal));
+        Assert.Contains("windows: known, list False, shell False, desktops True", lines.All);
     }
 
     /// <summary>A client's standard output, line by line, and its errors for the failure message.</summary>

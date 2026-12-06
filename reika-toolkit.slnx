@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Reika.Config/Reika.Config.csproj" />
+    <Project Path="src/Reika.Desktop/Reika.Desktop.csproj" />
     <Project Path="src/Reika.Localization/Reika.Localization.csproj" />
     <Project Path="src/Reika.Localization.Generator/Reika.Localization.Generator.csproj" />
     <Project Path="src/Reika.Shell.Surfaces/Reika.Shell.Surfaces.csproj" />
@@ -12,6 +13,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Reika.Config.Tests/Reika.Config.Tests.csproj" />
+    <Project Path="tests/Reika.Desktop.Tests/Reika.Desktop.Tests.csproj" />
     <Project Path="tests/Reika.Localization.Tests/Reika.Localization.Tests.csproj" />
     <Project Path="tests/Reika.Shell.Surfaces.Tests/Reika.Shell.Surfaces.Tests.csproj" />
     <Project Path="tests/Reika.Services.Tests/Reika.Services.Tests.csproj" />

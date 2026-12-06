@@ -2,7 +2,7 @@
   <PropertyGroup>
     <RootNamespace>Reika.Shell.Surfaces</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- poll and eventfd for the output watcher's own connection. -->
+    <!-- poll and eventfd for the shell's own connections. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
@@ -12,6 +12,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Reika.UI/Reika.UI.csproj" />
+    <!-- The window list's extras and the shell protocol (reika_shell_v1),
+         and the wlr window list they extend. -->
+    <ProjectReference Include="$(ReikaProtocolsDir)/src/Reika.Protocols/Reika.Protocols.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Reika.Shell.Surfaces.Tests" />

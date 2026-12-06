@@ -23,7 +23,9 @@ namespace Reika.Gallery;
 /// hot-plug; <c>--tray</c> puts the session bus's tray items on the
 /// panels, and <c>--tray-bus ADDRESS</c> those of another bus (both may be
 /// given); <c>--lock</c> locks the session (any text unlocks), and
-/// <c>--lock-for SECONDS</c> unlocks by itself.
+/// <c>--lock-for SECONDS</c> unlocks by itself. <c>--windows</c> prints
+/// every program's windows and the desktops as they change, and
+/// <c>--windows-act</c> also drives its own window through them.
 /// </summary>
 public static class Program
 {
@@ -86,8 +88,11 @@ sealed class App : Application
                     Cycle(Seconds(seconds));
                 if (Program.Option(args, "--cycle-themes") is { } themeSeconds)
                     CycleThemes(Seconds(themeSeconds));
+                _growMenu = args.Contains("--grow-menu");
                 if (args.Contains("--panel"))
                     _panels = Panels(GalleryTray.Start(args));
+                if (args.Contains("--windows") || args.Contains("--windows-act"))
+                    await GalleryWindows.StartAsync(args.Contains("--windows-act"));
                 if (args.Contains("--lock"))
                     await LockAsync(Program.Option(args, "--lock-for") is { } lockFor ? Seconds(lockFor) : null);
             };
@@ -97,6 +102,7 @@ sealed class App : Application
     }
 
     static PerOutput<GalleryPanel>? _panels;
+    static bool _growMenu;
     static ShellLock? _lock;
 
     static PerOutput<GalleryPanel> Panels(GalleryTray? tray)
@@ -108,6 +114,8 @@ sealed class App : Application
         }
         var panels = new PerOutput<GalleryPanel>(output => new GalleryPanel(output, () => _ = LockAsync(null), tray));
         panels.Added += (_, p) => Console.WriteLine($"panels: added {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
+        if (_growMenu)
+            panels.Added += (_, p) => DispatcherTimer.RunOnce(p.GrowMenu, TimeSpan.FromSeconds(1));
         panels.Removed += (_, p) => Console.WriteLine($"panels: removed {p.OutputName} ({string.Join(", ", panels.Windows.Keys.Order(StringComparer.Ordinal))})");
         ShellOutputs.Changed += (_, _) =>
             Console.WriteLine($"outputs: {string.Join(", ", ShellOutputs.Current.Select(o => $"{o.Name} {o.PixelWidth}x{o.PixelHeight}"))}");
