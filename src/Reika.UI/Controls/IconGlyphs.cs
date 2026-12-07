@@ -35,6 +35,13 @@ public static class IconGlyphs
         ["shield"] = ("M12 2.5l8 3v6.5c0 4.5-3.4 8-8 9.5-4.6-1.5-8-5-8-9.5V5.5z M8.5 12l2.5 2.5 4.5-5", null),
         ["window"] = ("M3 4h18v16H3z M3 8h18", null),
         ["settings"] = ("M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1 M13 4v4h4V4zM7 10v4h4v-4zM15 16v4h4v-4z", null),
+        // The tray's overflow popup: its title icon, and the action that keeps it open.
+        ["apps"] = ("M4 6h16M4 12h16M4 18h16", null),
+        ["pin"] = ("M9 3h6l-1 6 3 3H7l3-3z M12 12v9", null),
+        // The calendar: its title icon, and the month buttons.
+        ["clock"] = ("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z M12 7v5l3 2", null),
+        ["prev"] = ("M19 5L9 12l10 7z M6 5v14", null),
+        ["next"] = ("M5 5l10 7-10 7z M18 5v14", null),
     };
 
     /// <summary>The glyph names.</summary>

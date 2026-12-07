@@ -26,6 +26,7 @@ sealed class WindowWatcher : WaylandLoop
     ZwlrForeignToplevelManagerV1? _list;
     ReikaShellManagerV1? _shell;
     ExtWorkspaceManagerV1? _workspaces;
+    uint _shellVersion;
     long _nextId = 1;
     string? _primary;
 
@@ -49,7 +50,8 @@ sealed class WindowWatcher : WaylandLoop
         string? PrimaryOutput,
         bool HasWindowList,
         bool HasShell,
-        bool HasDesktops);
+        bool HasDesktops,
+        bool CanMoveToDesktop = false);
 
     // Requests, on the connection's thread through Post.
 
@@ -89,6 +91,12 @@ sealed class WindowWatcher : WaylandLoop
         _workspaces.Commit();
     });
 
+    public void MoveToDesktop(long id, int number) => With(id, w =>
+    {
+        if (_shellVersion >= 2 && number >= 1)
+            w.Extras?.MoveToDesktop((uint)number);
+    });
+
     void With(long id, Action<Window> request) => Post(() =>
     {
         if (_windows.TryGetValue(id, out var w) && !w.Closed)
@@ -111,7 +119,9 @@ sealed class WindowWatcher : WaylandLoop
                 _list = ZwlrForeignToplevelManagerV1.Bind(registry, name, Math.Min(version, 3), new ListListener(this));
                 break;
             case "reika_shell_manager_v1" when _shell is null:
-                _shell = ReikaShellManagerV1.Bind(registry, name, 1, new ShellListener(this));
+                // Version 2: move_to_desktop.
+                _shellVersion = Math.Min(version, 2);
+                _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
                     w.Extras ??= _shell.GetWindow(w.Handle, new ExtrasListener(w));
@@ -158,7 +168,7 @@ sealed class WindowWatcher : WaylandLoop
             .Select(w => w.Snapshot()).ToList();
         var desks = _desks.Where(d => d.Seen).OrderBy(d => d.Number)
             .Select(d => new ShellDesktop(d.Id, d.Name, d.Number, d.Active, d.Urgent)).ToList();
-        Changed?.Invoke(new Snapshot(windows, desks, _primary, _list is not null, _shell is not null, _workspaces is not null));
+        Changed?.Invoke(new Snapshot(windows, desks, _primary, _list is not null, _shell is not null, _workspaces is not null, _shellVersion >= 2));
     }
 
     sealed class Output

@@ -114,6 +114,8 @@ public sealed class CompositorTests
         await lines.WaitFor(l => l == "act: on desktop 2");
         await lines.WaitFor(l => l == "act: minimized");
         await lines.WaitFor(l => l == "act: restored");
+        await lines.WaitFor(l => l == "act: moved to desktop 3");
+        await lines.WaitFor(l => l == "act: moved back");
         // A tap of Meta with the pointer on the second screen.
         await lines.WaitFor(l => l == "launcher: HEADLESS-2");
     }

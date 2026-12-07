@@ -10,7 +10,8 @@ namespace Reika.Gallery;
 /// <c>--windows</c>: prints every program's windows, the desktops, the
 /// primary screen, and launcher requests as they change, each window with
 /// its desktop entry. <c>--windows-act</c> then drives its own window
-/// through the list: desktop 2 and back, minimize, and restore.
+/// through the list: desktop 2 and back, minimize, restore, and moving
+/// it to desktop 3 and back.
 /// </summary>
 static class GalleryWindows
 {
@@ -74,6 +75,17 @@ static class GalleryWindows
             case 4 when !own.IsMinimized && own.IsActive:
                 _step++;
                 Console.WriteLine("act: restored");
+                if (ShellWindows.CanMoveToDesktop && ShellWindows.Desktops.Count >= 3)
+                    ShellWindows.MoveToDesktop(own, 3);
+                break;
+            case 5 when own.Desktop == 3:
+                _step++;
+                Console.WriteLine("act: moved to desktop 3");
+                ShellWindows.MoveToDesktop(own, 1);
+                break;
+            case 6 when own.Desktop == 1:
+                _step++;
+                Console.WriteLine("act: moved back");
                 break;
         }
     }

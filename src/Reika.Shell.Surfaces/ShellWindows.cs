@@ -114,6 +114,12 @@ public static class ShellWindows
             Activate(window);
     }
 
+    /// <summary>Whether <see cref="MoveToDesktop"/> works: the compositor has <c>reika_shell_v1</c> version 2.</summary>
+    public static bool CanMoveToDesktop => Current.CanMoveToDesktop;
+
+    /// <summary>Moves a window to the desktop with this number, from 1 (see <see cref="ShellDesktop.Number"/>).</summary>
+    public static void MoveToDesktop(ShellToplevel window, int number) => _watcher?.MoveToDesktop(window.Id, number);
+
     /// <summary>Shows a desktop.</summary>
     public static void ActivateDesktop(ShellDesktop desktop) => _watcher?.ActivateDesktop(desktop.Id);
 
@@ -134,7 +140,7 @@ public static class ShellWindows
     internal static void Set(IReadOnlyList<ShellToplevel> windows, IReadOnlyList<ShellDesktop> desktops, string? primary)
     {
         _known ??= new TaskCompletionSource();
-        Update(new WindowWatcher.Snapshot(windows, desktops, primary, true, true, true));
+        Update(new WindowWatcher.Snapshot(windows, desktops, primary, true, true, true, true));
     }
 
     /// <summary>For tests: forgets everything.</summary>
