@@ -26,6 +26,9 @@
                      GenerateDBusTypes="true" DBusGeneratorMode="Handler" Namespace="Reika.Services.Tests.Items" />
     <AdditionalFiles Include="../../src/Reika.Services/Tray/DBus/watcher-handler.xml"
                      GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Tests.Items" />
+    <!-- A program sending notifications. -->
+    <AdditionalFiles Include="../../src/Reika.Services/Notifications/DBus/notifications-handler.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Tests.Senders" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Reika.Services/Reika.Services.csproj" />

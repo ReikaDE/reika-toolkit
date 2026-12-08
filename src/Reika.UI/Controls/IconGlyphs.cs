@@ -42,6 +42,13 @@ public static class IconGlyphs
         ["clock"] = ("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z M12 7v5l3 2", null),
         ["prev"] = ("M19 5L9 12l10 7z M6 5v14", null),
         ["next"] = ("M5 5l10 7-10 7z M18 5v14", null),
+        // Notifications and the on-screen display: status signs.
+        ["bell"] = ("M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 21h4", null),
+        ["volume"] = ("M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11", null),
+        ["mute"] = ("M4 9h4l5-4v14l-5-4H4z M16.5 9.5l5 5M21.5 9.5l-5 5", null),
+        ["mic"] = ("M9 3h6v10H9z M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8", null),
+        ["brightness"] = ("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8", null),
+        ["grid"] = ("M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z", null),
     };
 
     /// <summary>The glyph names.</summary>
