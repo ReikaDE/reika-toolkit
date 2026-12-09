@@ -1,0 +1,12 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- The parts of UPower the battery applet uses. -->
+<node>
+  <interface name="org.freedesktop.UPower">
+    <method name="EnumerateDevices"><arg name="devices" type="ao" direction="out"/></method>
+    <method name="GetDisplayDevice"><arg name="device" type="o" direction="out"/></method>
+    <signal name="DeviceAdded"><arg name="device" type="o"/></signal>
+    <signal name="DeviceRemoved"><arg name="device" type="o"/></signal>
+    <property name="OnBattery" type="b" access="read"/>
+  </interface>
+</node>

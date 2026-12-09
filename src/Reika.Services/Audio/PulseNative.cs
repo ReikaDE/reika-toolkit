@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Reika.Services.Audio;
 
 /// <summary>
-/// The parts of libpulse the audio watcher uses (PipeWire serves them
+/// The parts of libpulse the audio mixer uses (PipeWire serves them
 /// through <c>pipewire-pulse</c>). The offsets are libpulse's x86-64 ABI,
 /// unchanged since 1.0, read with <c>offsetof</c> against its headers.
 /// </summary>
@@ -16,14 +16,22 @@ static unsafe partial class PulseNative
 
     public const int ContextNoAutospawn = 1, ContextNoFail = 2;
     public const int StateReady = 4, StateFailed = 5, StateTerminated = 6;
-    public const int MaskSink = 0x1, MaskSource = 0x2, MaskServer = 0x80;
-    public const int FacilityMask = 0xf, FacilitySink = 0, FacilitySource = 1, FacilityServer = 7;
-    public const uint VolumeNorm = 0x10000;
+    public const int MaskSink = 0x1, MaskSource = 0x2, MaskSinkInput = 0x4, MaskServer = 0x80, MaskCard = 0x200;
+    public const uint VolumeNorm = 0x10000, InvalidIndex = uint.MaxValue;
+    public const int CVolumeSize = 132;
 
     // pa_server_info
     public const int ServerDefaultSink = 48, ServerDefaultSource = 56;
     // pa_sink_info and pa_source_info share these.
-    public const int InfoName = 0, InfoDescription = 16, InfoVolume = 172, InfoMute = 304;
+    public const int InfoName = 0, InfoIndex = 8, InfoDescription = 16, InfoVolume = 172, InfoMute = 304,
+        InfoProplist = 344, InfoActivePort = 392;
+    // pa_source_info only.
+    public const int SourceMonitorOf = 308;
+    // pa_sink_port_info and pa_source_port_info.
+    public const int PortDescription = 8;
+    // pa_sink_input_info
+    public const int StreamIndex = 0, StreamName = 8, StreamSink = 24, StreamVolume = 172, StreamMute = 336,
+        StreamProplist = 344, StreamCorked = 352, StreamHasVolume = 356, StreamVolumeWritable = 360;
 
     [LibraryImport(Lib)]
     public static partial nint pa_threaded_mainloop_new();
@@ -80,7 +88,46 @@ static unsafe partial class PulseNative
     public static partial nint pa_context_get_source_info_by_name(nint context, nint name, delegate* unmanaged<nint, nint, int, nint, void> callback, nint userdata);
 
     [LibraryImport(Lib)]
+    public static partial nint pa_context_get_sink_info_list(nint context, delegate* unmanaged<nint, nint, int, nint, void> callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_get_source_info_list(nint context, delegate* unmanaged<nint, nint, int, nint, void> callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_get_sink_input_info_list(nint context, delegate* unmanaged<nint, nint, int, nint, void> callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_sink_volume_by_name(nint context, nint name, nint volume, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_source_volume_by_name(nint context, nint name, nint volume, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_sink_mute_by_name(nint context, nint name, int mute, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_source_mute_by_name(nint context, nint name, int mute, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_sink_input_volume(nint context, uint index, nint volume, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_sink_input_mute(nint context, uint index, int mute, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_default_sink(nint context, nint name, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_context_set_default_source(nint context, nint name, nint callback, nint userdata);
+
+    [LibraryImport(Lib)]
     public static partial void pa_operation_unref(nint operation);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_cvolume_scale(nint volume, uint max);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_proplist_gets(nint proplist, nint key);
 
     [LibraryImport(Lib)]
     public static partial uint pa_cvolume_max(nint volume);
@@ -88,6 +135,25 @@ static unsafe partial class PulseNative
     /// <summary>A C string inside a struct, or empty.</summary>
     public static string String(nint structure, int offset) =>
         Marshal.PtrToStringUTF8(*(nint*)(structure + offset)) ?? "";
+
+    /// <summary>A property from a proplist, or empty.</summary>
+    public static string Property(nint proplist, string key)
+    {
+        if (proplist == 0)
+            return "";
+        var native = Marshal.StringToCoTaskMemUTF8(key);
+        try
+        {
+            return Marshal.PtrToStringUTF8(pa_proplist_gets(proplist, native)) ?? "";
+        }
+        finally
+        {
+            Marshal.FreeCoTaskMem(native);
+        }
+    }
+
+    /// <summary>A level in percent from a pa_cvolume: its loudest channel.</summary>
+    public static int Percent(nint volume) => (int)Math.Round(pa_cvolume_max(volume) * 100.0 / VolumeNorm);
 
     public static void Unref(nint operation)
     {

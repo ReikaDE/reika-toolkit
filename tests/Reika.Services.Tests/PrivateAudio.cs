@@ -35,7 +35,7 @@ sealed class PrivateAudio : IAsyncDisposable
 
     PrivateAudio(string folder) => _folder = folder;
 
-    /// <summary>The Pulse server's address, for <c>AudioWatcher</c>.</summary>
+    /// <summary>The Pulse server's address, for <c>AudioMixer</c>.</summary>
     public string Server => $"unix:{Path.Combine(_folder, "run", "pulse", "native")}";
 
     public static bool Available => new[] { "/usr/bin/pipewire", "/usr/bin/wireplumber", "/usr/bin/pactl" }.All(File.Exists);
@@ -108,6 +108,11 @@ sealed class PrivateAudio : IAsyncDisposable
         _processes[name] = process;
     }
 
+    /// <summary>A program that plays silence on the default output until the test ends.</summary>
+    public void Play(string program, string icon = "") =>
+        Spawn("play " + program, "/usr/bin/pacat", "--raw", $"--property=application.name={program}",
+            $"--property=application.icon_name={icon}", "/dev/zero");
+
     /// <summary>Runs <c>pactl</c> against this server; its output.</summary>
     public string Pactl(params string[] arguments)
     {
@@ -145,7 +150,8 @@ sealed class PrivateAudio : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var name in (string[])["wireplumber", "pipewire-pulse", "pipewire"])
+        // Players first, then the servers in reverse order.
+        foreach (var name in (string[])[.. _processes.Keys.Where(k => k.StartsWith("play ", StringComparison.Ordinal)), "wireplumber", "pipewire-pulse", "pipewire"])
         {
             if (!_processes.Remove(name, out var process))
                 continue;

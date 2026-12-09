@@ -121,6 +121,19 @@ public sealed class BacklightWatcher : IDisposable
         return (int)Math.Round(Math.Clamp(level, 0, max) * 100.0 / max);
     }
 
+    /// <summary>
+    /// The raw level for a percentage of the watched backlight, for logind's
+    /// <c>SetBrightness</c>; null without a backlight. Never 0 for a level
+    /// above 0, so a screen is not turned off by a low setting.
+    /// </summary>
+    public uint? Raw(int percent)
+    {
+        if (_device is null || !long.TryParse(ReadText(Path.Combine(_root, _device, "max_brightness")), out var max) || max <= 0)
+            return null;
+        var raw = (long)Math.Round(Math.Clamp(percent, 0, 100) * max / 100.0);
+        return (uint)Math.Clamp(percent > 0 ? Math.Max(raw, 1) : raw, 0, uint.MaxValue);
+    }
+
     static string? ReadText(string path)
     {
         try

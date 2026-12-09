@@ -1,0 +1,21 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- logind: brightness without root, and the battery applet's inhibitor. -->
+<node>
+  <interface name="org.freedesktop.login1.Manager">
+    <method name="Inhibit">
+      <arg name="what" type="s" direction="in"/>
+      <arg name="who" type="s" direction="in"/>
+      <arg name="why" type="s" direction="in"/>
+      <arg name="mode" type="s" direction="in"/>
+      <arg name="fd" type="h" direction="out"/>
+    </method>
+  </interface>
+  <interface name="org.freedesktop.login1.Session">
+    <method name="SetBrightness">
+      <arg name="subsystem" type="s" direction="in"/>
+      <arg name="name" type="s" direction="in"/>
+      <arg name="brightness" type="u" direction="in"/>
+    </method>
+  </interface>
+</node>

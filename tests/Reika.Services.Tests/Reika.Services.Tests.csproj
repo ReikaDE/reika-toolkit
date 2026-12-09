@@ -29,6 +29,9 @@
     <!-- A program sending notifications. -->
     <AdditionalFiles Include="../../src/Reika.Services/Notifications/DBus/notifications-handler.xml"
                      GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Tests.Senders" />
+    <!-- Stand-ins for UPower, power-profiles-daemon, and logind. -->
+    <AdditionalFiles Include="../../src/Reika.Services/Power/DBus/org.freedesktop.UPower.xml;../../src/Reika.Services/Power/DBus/org.freedesktop.UPower.Device.xml;../../src/Reika.Services/Power/DBus/org.freedesktop.UPower.KbdBacklight.xml;../../src/Reika.Services/Power/DBus/net.hadess.PowerProfiles.xml;../../src/Reika.Services/Power/DBus/org.freedesktop.login1.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Handler" Namespace="Reika.Services.Tests.StandIns" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Reika.Services/Reika.Services.csproj" />

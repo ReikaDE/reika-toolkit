@@ -1,0 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- power-profiles-daemon's older name, which every version still serves. -->
+<node>
+  <interface name="net.hadess.PowerProfiles">
+    <property name="ActiveProfile" type="s" access="readwrite"/>
+    <property name="Profiles" type="aa{sv}" access="read"/>
+    <property name="PerformanceDegraded" type="s" access="read"/>
+  </interface>
+</node>

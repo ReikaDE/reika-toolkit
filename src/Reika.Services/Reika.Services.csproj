@@ -22,6 +22,9 @@
     <!-- Notifications: a handler for being the server. -->
     <AdditionalFiles Include="Notifications/DBus/notifications-handler.xml"
                      GenerateDBusTypes="true" DBusGeneratorMode="Handler" Namespace="Reika.Services.Notifications.Handlers" />
+    <!-- Power: proxies for UPower, power-profiles-daemon, and logind. -->
+    <AdditionalFiles Include="Power/DBus/org.freedesktop.UPower.xml;Power/DBus/org.freedesktop.UPower.Device.xml;Power/DBus/org.freedesktop.UPower.KbdBacklight.xml;Power/DBus/net.hadess.PowerProfiles.xml;Power/DBus/org.freedesktop.login1.xml"
+                     GenerateDBusTypes="true" DBusGeneratorMode="Proxy" Namespace="Reika.Services.Power.Proxies" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Reika.Services.Tests" />

@@ -1,0 +1,10 @@
+<!-- SPDX-FileCopyrightText: 2026 ReikaDE contributors -->
+<!-- SPDX-License-Identifier: MIT -->
+<node>
+  <interface name="org.freedesktop.UPower.KbdBacklight">
+    <method name="GetMaxBrightness"><arg name="value" type="i" direction="out"/></method>
+    <method name="GetBrightness"><arg name="value" type="i" direction="out"/></method>
+    <method name="SetBrightness"><arg name="value" type="i" direction="in"/></method>
+    <signal name="BrightnessChanged"><arg name="value" type="i"/></signal>
+  </interface>
+</node>

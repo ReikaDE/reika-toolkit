@@ -7,15 +7,15 @@ using Reika.Services.Audio;
 
 namespace Reika.Services.Tests;
 
-/// <summary>The audio watcher against a private PipeWire, never the session's.</summary>
-public sealed class AudioWatcherTests : IAsyncLifetime
+/// <summary>The audio mixer against a private PipeWire, never the session's.</summary>
+public sealed class AudioMixerTests : IAsyncLifetime
 {
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     static CancellationToken Token => TestContext.Current.CancellationToken;
 
     PrivateAudio? _audio;
-    AudioWatcher? _watcher;
+    AudioMixer? _mixer;
     readonly ConcurrentQueue<string> _log = new();
     readonly ConcurrentQueue<AudioLevelsChangedEventArgs> _changes = new();
 
@@ -27,20 +27,20 @@ public sealed class AudioWatcherTests : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        _watcher?.Dispose();
+        _mixer?.Dispose();
         if (_audio is not null)
             await _audio.DisposeAsync();
     }
 
     PrivateAudio Audio => _audio!;
 
-    AudioWatcher Watch()
+    AudioMixer Watch()
     {
-        _watcher = new AudioWatcher(name: "Reika tests", server: Audio.Server);
-        _watcher.Diagnostic += (_, what) => _log.Enqueue(what);
-        _watcher.Changed += (_, e) => _changes.Enqueue(e);
-        Assert.True(_watcher.Start());
-        return _watcher;
+        _mixer = new AudioMixer(name: "Reika tests", server: Audio.Server);
+        _mixer.Diagnostic += (_, what) => _log.Enqueue(what);
+        _mixer.Changed += (_, e) => _changes.Enqueue(e);
+        Assert.True(_mixer.Start());
+        return _mixer;
     }
 
     async Task<AudioLevels> UntilAsync(Func<AudioLevels, bool> condition, string what)
@@ -124,5 +124,82 @@ public sealed class AudioWatcherTests : IAsyncLifetime
         await Audio.StartPulseAsync();
         await Audio.AddDevicesAsync();
         await UntilAsync(l => l.Output is { Name: "test_out" }, "the server that came later");
+    }
+
+    async Task<AudioState> StateAsync(Func<AudioState, bool> condition, string what)
+    {
+        var waited = Stopwatch.StartNew();
+        while (waited.Elapsed < Patience)
+        {
+            var state = _state;
+            if (condition(state))
+                return state;
+            await Task.Delay(20, Token);
+        }
+        Assert.Fail($"{what} did not happen in {Patience.TotalSeconds} s. Outputs: {string.Join(", ", _state.Outputs)}; "
+            + $"streams: {string.Join(", ", _state.Streams)}. Log:\n{string.Join("\n", _log)}");
+        return null!;
+    }
+
+    volatile AudioState _state = AudioState.None;
+
+    AudioMixer Mix()
+    {
+        var mixer = Watch();
+        mixer.StateChanged += (_, _) => _state = mixer.State;
+        return mixer;
+    }
+
+    [Fact]
+    public async Task EveryDeviceIsListedWithoutMonitors()
+    {
+        await Audio.AddDevicesAsync();
+        Audio.Pactl("load-module", "module-null-sink", "sink_name=other_out", "sink_properties=device.description=Headphones");
+        Mix();
+        var state = await StateAsync(s => s.Outputs.Count == 2 && s.Inputs.Count > 0, "both outputs");
+        Assert.Equal(["Speakers", "Headphones"], state.Outputs.Select(d => d.Description).Order(StringComparer.Ordinal).Reverse());
+        Assert.Equal("test_out", state.DefaultOutput);
+        Assert.DoesNotContain(state.Inputs, d => d.Name.EndsWith(".monitor", StringComparison.Ordinal));
+        Assert.Contains(state.Inputs, d => d.Name == "test_in");
+    }
+
+    [Fact]
+    public async Task LevelsMuteAndTheDefaultAreSet()
+    {
+        await Audio.AddDevicesAsync();
+        Audio.Pactl("load-module", "module-null-sink", "sink_name=other_out");
+        var mixer = Mix();
+        var state = await StateAsync(s => s.Outputs.Count == 2, "the outputs");
+        // Off balance first: setting keeps the balance, the louder channel at the level.
+        Audio.Pactl("set-sink-volume", "test_out", "40%", "80%");
+        state = await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Volume: 80 }), "the balance");
+        mixer.SetVolume(state.Outputs.Single(d => d.Name == "test_out"), 50);
+        await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Volume: 50 }), "50 %");
+        Assert.Contains("25%", Audio.Pactl("get-sink-volume", "test_out"), StringComparison.Ordinal);
+        mixer.SetMute(state.Outputs.Single(d => d.Name == "test_out"), true);
+        await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Muted: true }), "muted");
+        var input = state.Inputs.Single(d => d.Name == "test_in");
+        mixer.SetVolume(input, 30);
+        await StateAsync(s => s.Inputs.Any(d => d is { Name: "test_in", Volume: 30 }), "the input at 30 %");
+        mixer.SetDefault(state.Outputs.Single(d => d.Name == "other_out"));
+        state = await StateAsync(s => s.DefaultOutput == "other_out", "the new default");
+        Assert.Equal("other_out", state.Levels.Output!.Name);
+    }
+
+    [Fact]
+    public async Task ProgramsAreListedAndSet()
+    {
+        await Audio.AddDevicesAsync();
+        var mixer = Mix();
+        Audio.Play("Tracks", "audio-player");
+        var state = await StateAsync(s => s.Streams.Any(t => t.Program == "Tracks"), "the program");
+        var stream = state.Streams.Single(t => t.Program == "Tracks");
+        Assert.Equal("audio-player", stream.IconName);
+        Assert.Equal("pacat", stream.Binary);
+        Assert.True(stream.CanChange);
+        mixer.SetVolume(stream, 35);
+        await StateAsync(s => s.Streams.Any(t => t is { Program: "Tracks", Volume: 35 }), "35 %");
+        mixer.SetMute(stream, true);
+        await StateAsync(s => s.Streams.Any(t => t is { Program: "Tracks", Muted: true }), "muted");
     }
 }
