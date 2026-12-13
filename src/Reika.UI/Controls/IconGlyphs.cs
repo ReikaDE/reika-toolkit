@@ -51,6 +51,7 @@ public static class IconGlyphs
         ["grid"] = ("M4 4h6.5v6.5H4z M13.5 4H20v6.5h-6.5z M4 13.5h6.5V20H4z M13.5 13.5H20V20h-6.5z", null),
         ["battery"] = ("M2 7h18v10H2z M22 10v4", "M5 10h8v4H5z"),
         ["keyboard"] = ("M2 6h20v12H2z M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10", null),
+        ["display"] = ("M3 4h18v12H3z M8 20h8", null),
         ["tracks"] = ("M9 17.5V5l11-2v12.5 M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z", null),
     };
 

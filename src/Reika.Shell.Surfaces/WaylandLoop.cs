@@ -10,14 +10,14 @@ using NWayland.Protocols.Wayland;
 namespace Reika.Shell.Surfaces;
 
 /// <summary>
-/// A Wayland connection of the shell's own, beside Avalonia's, with its own
-/// thread. The thread waits with <c>wl_display_prepare_read</c> and
+/// A Wayland connection of a program's own, beside Avalonia's, with its own
+/// thread (the shell's window lists and outputs, the settings' displays). The thread waits with <c>wl_display_prepare_read</c> and
 /// <c>poll</c>, never <c>wl_display_dispatch</c>; listeners run on it, and
 /// so does work handed to <see cref="Post"/>. Two roundtrips after
 /// connecting (the globals, then what binding them sent),
 /// <see cref="Ready"/> runs once.
 /// </summary>
-abstract class WaylandLoop : IDisposable
+public abstract class WaylandLoop : IDisposable
 {
     readonly WlEventQueue _queue;
     readonly int _wake;
@@ -25,6 +25,7 @@ abstract class WaylandLoop : IDisposable
     readonly ConcurrentQueue<Action> _work = new();
     volatile bool _stopping;
 
+    /// <summary>Starts listening on a connection; <see cref="Start"/> runs the thread.</summary>
     protected WaylandLoop(WlDisplay display, string name)
     {
         Display = display;
@@ -37,8 +38,10 @@ abstract class WaylandLoop : IDisposable
         _thread = new Thread(Run) { IsBackground = true, Name = name };
     }
 
+    /// <summary>The connection.</summary>
     protected WlDisplay Display { get; }
 
+    /// <summary>The registry, on the loop's queue.</summary>
     protected WlRegistry Registry { get; }
 
     /// <summary>True once <see cref="Ready"/> has run.</summary>
@@ -56,6 +59,7 @@ abstract class WaylandLoop : IDisposable
         return WlDisplay.Connect(display);
     }
 
+    /// <summary>Starts the loop's thread.</summary>
     public void Start() => _thread.Start();
 
     /// <summary>Runs work on the loop's thread, and sends what it asked for.</summary>
@@ -68,8 +72,10 @@ abstract class WaylandLoop : IDisposable
         _ = Native.Write(_wake, &one, sizeof(ulong));
     }
 
+    /// <summary>A global was announced; bind what is wanted here.</summary>
     protected abstract void Global(WlRegistry registry, uint name, string @interface, uint version);
 
+    /// <summary>A global went away.</summary>
     protected abstract void GlobalRemove(WlRegistry registry, uint name);
 
     /// <summary>Everything bound has sent its first state.</summary>
@@ -132,6 +138,7 @@ abstract class WaylandLoop : IDisposable
         return fds[0].REvents != 0 && !_stopping;
     }
 
+    /// <summary>Stops the thread, then releases the objects and closes the connection.</summary>
     public unsafe void Dispose()
     {
         _stopping = true;
