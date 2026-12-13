@@ -23,6 +23,7 @@ static unsafe partial class PulseNative
     // pa_server_info
     public const int ServerDefaultSink = 48, ServerDefaultSource = 56;
     // pa_sink_info and pa_source_info share these.
+    public const int InfoChannelMap = 36, ChannelMapSize = 132;
     public const int InfoName = 0, InfoIndex = 8, InfoDescription = 16, InfoVolume = 172, InfoMute = 304,
         InfoProplist = 344, InfoActivePort = 392;
     // pa_source_info only.
@@ -131,6 +132,40 @@ static unsafe partial class PulseNative
 
     [LibraryImport(Lib)]
     public static partial uint pa_cvolume_max(nint volume);
+
+    [LibraryImport(Lib)]
+    public static partial float pa_cvolume_get_balance(nint volume, nint map);
+
+    [LibraryImport(Lib)]
+    public static partial nint pa_cvolume_set_balance(nint volume, nint map, float balance);
+
+    [LibraryImport(Lib)]
+    public static partial int pa_channel_map_can_balance(nint map);
+
+    // Recording a source's peaks, as pavucontrol's meters do.
+    public const int SampleFloat32Le = 5;
+    public const int StreamDontMove = 0x0200, StreamPeakDetect = 0x0800, StreamAdjustLatency = 0x2000;
+
+    [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)]
+    public static partial nint pa_stream_new(nint context, string name, nint spec, nint map);
+
+    [LibraryImport(Lib)]
+    public static partial void pa_stream_set_read_callback(nint stream, delegate* unmanaged<nint, nuint, nint, void> callback, nint userdata);
+
+    [LibraryImport(Lib)]
+    public static partial int pa_stream_connect_record(nint stream, nint device, nint attributes, int flags);
+
+    [LibraryImport(Lib)]
+    public static partial int pa_stream_peek(nint stream, nint* data, nuint* length);
+
+    [LibraryImport(Lib)]
+    public static partial int pa_stream_drop(nint stream);
+
+    [LibraryImport(Lib)]
+    public static partial int pa_stream_disconnect(nint stream);
+
+    [LibraryImport(Lib)]
+    public static partial void pa_stream_unref(nint stream);
 
     /// <summary>A C string inside a struct, or empty.</summary>
     public static string String(nint structure, int offset) =>

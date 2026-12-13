@@ -111,6 +111,41 @@ public sealed class PowerServiceTests : IAsyncLifetime
         StandIns.EmitDeviceRemoved("/org/freedesktop/UPower", mouse.DevicePath);
         await UntilAsync(s => s.Devices.Count == 1 && s.Devices[0].Kind == PowerDeviceKind.Keyboard, "the mouse gone");
         Assert.NotNull(power.State.Battery);
+        // This battery has no charge limit.
+        Assert.Null(power.State.ChargeLimit);
+        Assert.False(await power.SetChargeLimitAsync(true));
+    }
+
+    [Fact]
+    public async Task TheChargeLimitIsReadAndSet()
+    {
+        var upower = new UPowerStandIn(StandIns) { LidIsPresent = true };
+        upower.Add("DisplayDevice", new DeviceValues { Type = 2, IsPresent = true, Percentage = 90, State = 4 });
+        var battery = upower.Add("battery_BAT0", new DeviceValues
+        {
+            Type = 2,
+            IsPresent = true,
+            PowerSupply = true,
+            Percentage = 90,
+            State = 4,
+            ChargeThresholdSupported = true,
+            ChargeStartThreshold = 75,
+            ChargeEndThreshold = 80,
+        });
+        await Own("org.freedesktop.UPower");
+
+        var power = await StartAsync();
+        var state = await UntilAsync(s => s.ChargeLimit is not null, "the charge limit");
+        Assert.Equal(new ChargeLimit(false, 75, 80), state.ChargeLimit);
+        await UntilAsync(s => s.HasLid, "the lid");
+        Assert.True(await power.SetChargeLimitAsync(true));
+        lock (battery.ChargeLimitCalls)
+            Assert.Equal([true], battery.ChargeLimitCalls);
+        await UntilAsync(s => s.ChargeLimit is { Enabled: true }, "the limit on");
+        Assert.True(await power.SetChargeLimitAsync(false));
+        await UntilAsync(s => s.ChargeLimit is { Enabled: false }, "the limit off");
+        lock (battery.ChargeLimitCalls)
+            Assert.Equal([true, false], battery.ChargeLimitCalls);
     }
 
     [Fact]
@@ -123,6 +158,7 @@ public sealed class PowerServiceTests : IAsyncLifetime
         await StartAsync();
         var state = await UntilAsync(s => s.Devices.Count == 1, "the mouse");
         Assert.Null(state.Battery);
+        Assert.False(state.HasLid);
     }
 
     [Fact]

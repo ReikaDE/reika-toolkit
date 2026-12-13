@@ -63,7 +63,7 @@ public sealed class AudioMixerTests : IAsyncLifetime
         await Audio.AddDevicesAsync();
         Watch();
         var levels = await UntilAsync(l => l.Output is not null && l.Input is not null, "both devices");
-        Assert.Equal(new AudioDevice("test_out", "Speakers", 100, false), levels.Output);
+        Assert.Equal(new AudioDevice("test_out", "Speakers", 100, false) { Balance = 0 }, levels.Output);
         Assert.Equal("test_in", levels.Input!.Name);
     }
 
@@ -184,6 +184,64 @@ public sealed class AudioMixerTests : IAsyncLifetime
         mixer.SetDefault(state.Outputs.Single(d => d.Name == "other_out"));
         state = await StateAsync(s => s.DefaultOutput == "other_out", "the new default");
         Assert.Equal("other_out", state.Levels.Output!.Name);
+    }
+
+    [Fact]
+    public async Task TheBalanceIsReadAndSet()
+    {
+        await Audio.AddDevicesAsync();
+        var mixer = Mix();
+        Audio.Pactl("set-sink-volume", "test_out", "40%", "80%");
+        var state = await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Volume: 80 }), "off balance");
+        var output = state.Outputs.Single(d => d.Name == "test_out");
+        Assert.Equal(50, output.Balance);
+        mixer.SetBalance(output, -100);
+        state = await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Balance: -100 }), "left only");
+        Assert.Equal(80, state.Outputs.Single(d => d.Name == "test_out").Volume);
+        mixer.SetBalance(state.Outputs.Single(d => d.Name == "test_out"), 0);
+        state = await StateAsync(s => s.Outputs.Any(d => d is { Name: "test_out", Balance: 0, Volume: 80 }), "centered");
+        // The virtual microphone has one channel: no balance.
+        Audio.Pactl("load-module", "module-null-sink", "sink_name=mono_in", "media.class=Audio/Source/Virtual", "channels=1");
+        state = await StateAsync(s => s.Inputs.Any(d => d.Name == "mono_in"), "the mono input");
+        Assert.Null(state.Inputs.Single(d => d.Name == "mono_in").Balance);
+    }
+
+    [Fact]
+    public async Task AMeterHearsAnInputUntilItIsDisposed()
+    {
+        await Audio.AddDevicesAsync();
+        var mixer = Mix();
+        await StateAsync(s => s.Outputs.Any(d => d.Name == "test_out"), "the devices");
+        // The output's monitor, which hears what plays there.
+        var levels = new ConcurrentQueue<double>();
+        var meter = mixer.Meter(new AudioDevice("test_out.monitor", "Monitor", 100, false));
+        meter.Level += (_, level) => levels.Enqueue(level);
+        Audio.PlayHalf("test_out");
+        var waited = Stopwatch.StartNew();
+        while (!levels.Any(l => l is > 0.45 and < 0.55) && waited.Elapsed < Patience)
+            await Task.Delay(20, Token);
+        Assert.Contains(levels, l => l is > 0.45 and < 0.55);
+        Assert.Contains("Level meter", Audio.Pactl("list", "source-outputs"), StringComparison.Ordinal);
+
+        // A server that goes and comes: the meter records again.
+        await Audio.StopPulseAsync();
+        await StateAsync(s => s.Outputs.Count == 0, "nothing known");
+        await Audio.StartPulseAsync();
+        // The null sinks were the Pulse server's, and went with it.
+        await Audio.AddDevicesAsync();
+        await StateAsync(s => s.Outputs.Any(d => d.Name == "test_out"), "the devices again");
+        Audio.PlayHalf("test_out");
+        levels.Clear();
+        waited.Restart();
+        while (!levels.Any(l => l > 0.45) && waited.Elapsed < Patience)
+            await Task.Delay(20, Token);
+        Assert.Contains(levels, l => l > 0.45);
+
+        meter.Dispose();
+        waited.Restart();
+        while (Audio.Pactl("list", "source-outputs").Contains("Level meter", StringComparison.Ordinal) && waited.Elapsed < Patience)
+            await Task.Delay(20, Token);
+        Assert.DoesNotContain("Level meter", Audio.Pactl("list", "source-outputs"), StringComparison.Ordinal);
     }
 
     [Fact]

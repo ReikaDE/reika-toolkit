@@ -13,5 +13,13 @@
     <property name="TimeToEmpty" type="x" access="read"/>
     <property name="TimeToFull" type="x" access="read"/>
     <property name="IconName" type="s" access="read"/>
+    <!-- UPower 1.90 and later; older ones leave them out. -->
+    <property name="ChargeThresholdSupported" type="b" access="read"/>
+    <property name="ChargeThresholdEnabled" type="b" access="read"/>
+    <property name="ChargeStartThreshold" type="u" access="read"/>
+    <property name="ChargeEndThreshold" type="u" access="read"/>
+    <method name="EnableChargeThreshold">
+      <arg name="charge_threshold" type="b" direction="in"/>
+    </method>
   </interface>
 </node>

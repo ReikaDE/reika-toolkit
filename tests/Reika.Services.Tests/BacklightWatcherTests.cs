@@ -72,7 +72,8 @@ public sealed class BacklightWatcherTests : IDisposable
         // The empty moment must not read as no backlight.
         await File.WriteAllTextAsync(Path.Combine(_root, "amdgpu_bl1", "actual_brightness"), "150\n", TestContext.Current.CancellationToken);
         var waited = Stopwatch.StartNew();
-        while (watcher.Level != 75 && waited.Elapsed < TimeSpan.FromSeconds(5))
+        // The level is set just before the event is raised, on the watcher's thread: wait for both.
+        while ((watcher.Level != 75 || Volatile.Read(ref changes) == 0) && waited.Elapsed < TimeSpan.FromSeconds(5))
         {
             Assert.NotNull(watcher.Level);
             await Task.Delay(20, TestContext.Current.CancellationToken);

@@ -23,6 +23,10 @@ sealed record DeviceValues : IDeviceProperties
     public long TimeToEmpty { get; init; }
     public long TimeToFull { get; init; }
     public string IconName { get; init; } = "";
+    public bool ChargeThresholdSupported { get; init; }
+    public bool ChargeThresholdEnabled { get; init; }
+    public uint ChargeStartThreshold { get; init; }
+    public uint ChargeEndThreshold { get; init; }
 }
 
 sealed class DeviceStandIn : DBusHandler, IDeviceHandler
@@ -41,6 +45,18 @@ sealed class DeviceStandIn : DBusHandler, IDeviceHandler
     public void Changed() => Connection.EmitDevicePropertiesChanged(DevicePath, percentage: Values.Percentage, state: Values.State,
         timeToEmpty: Values.TimeToEmpty, timeToFull: Values.TimeToFull);
 
+    /// <summary>What <c>EnableChargeThreshold</c> was asked, in order.</summary>
+    public List<bool> ChargeLimitCalls { get; } = [];
+
+    public ValueTask EnableChargeThresholdAsync(bool chargeThreshold)
+    {
+        lock (ChargeLimitCalls)
+            ChargeLimitCalls.Add(chargeThreshold);
+        Values = Values with { ChargeThresholdEnabled = chargeThreshold };
+        Changed();
+        return ValueTask.CompletedTask;
+    }
+
     public ValueTask HandleGetPropertyAsync(IDeviceHandler.GetPropertyContext context) => context.Handle(Values);
 
     public ValueTask HandleGetAllPropertiesAsync(IDeviceHandler.GetAllPropertiesContext context) => context.Handle(Values);
@@ -54,6 +70,8 @@ sealed class UPowerStandIn : DBusHandler, IUPowerHandler, IUPowerProperties
         connection.AddMethodHandler(this);
 
     public bool OnBattery => false;
+
+    public bool LidIsPresent { get; set; }
 
     public DeviceStandIn Add(string name, DeviceValues values)
     {

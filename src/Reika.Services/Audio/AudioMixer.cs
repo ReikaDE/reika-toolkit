@@ -14,6 +14,47 @@ public sealed record AudioDevice(string Name, string Description, int Volume, bo
 {
     /// <summary>The active port's description, or empty.</summary>
     public string Port { get; init; } = "";
+
+    /// <summary>
+    /// Left and right, from -100 (left only) to 100 (right only); null for
+    /// a device without both, such as a mono microphone.
+    /// </summary>
+    public int? Balance { get; init; }
+}
+
+/// <summary>
+/// An input's level as it is heard, for a meter: <see cref="Level"/> comes
+/// about 25 times a second with the loudest sample since the last, from 0
+/// to 1. It records from the device while it is not disposed, and starts
+/// again after the audio server comes back.
+/// </summary>
+public sealed class AudioMeter : IDisposable
+{
+    readonly AudioMixer _mixer;
+
+    internal AudioMeter(AudioMixer mixer, string device)
+    {
+        _mixer = mixer;
+        Device = device;
+    }
+
+    /// <summary>The input's name.</summary>
+    public string Device { get; }
+
+    /// <summary>The loudest sample since the last, from 0 to 1, on the mixer's context.</summary>
+    public event EventHandler<double>? Level;
+
+    // With libpulse's lock: the recording stream, and this meter's handle for its callback.
+    internal nint Stream;
+    internal GCHandle Handle;
+    internal bool Disposed;
+
+    internal void Post(double level) => _mixer.PostLevel(this, level);
+
+    internal void Raise(double level) => Level?.Invoke(this, level);
+
+    /// <summary>Stops recording.</summary>
+    public void Dispose() => _mixer.EndMeter(this);
 }
 
 /// <summary>
@@ -120,8 +161,12 @@ public sealed unsafe class AudioMixer : IDisposable
     List<AudioDevice> _outputs = [], _inputs = [];
     List<AudioStream> _streams = [];
     Dictionary<string, byte[]> _heard = [];
-    // The levels as published, per channel, so a change keeps the balance.
+    // The levels as published, per channel, so a change keeps the balance;
+    // and the devices' channel maps, for the balance.
     Dictionary<string, byte[]> _volumes = [];
+    Dictionary<string, byte[]> _heardMaps = [], _maps = [];
+    // The meters, kept across a new connection.
+    readonly List<AudioMeter> _meters = [];
 
     /// <summary>A mixer; it starts with <see cref="Start"/>.</summary>
     /// <param name="context">Where events are raised: the UI thread's context. Without one, a thread of its own.</param>
@@ -190,6 +235,142 @@ public sealed unsafe class AudioMixer : IDisposable
 
     /// <summary>Sets a device's level in percent, keeping its balance.</summary>
     public void SetVolume(AudioDevice device, int percent) => SetDeviceVolume(device.Name, Output(device), percent);
+
+    /// <summary>Sets a device's balance, from -100 (left) to 100 (right), keeping its level.</summary>
+    public void SetBalance(AudioDevice device, int balance) => Locked(() =>
+    {
+        var output = Output(device);
+        var key = DeviceKey(output, device.Name);
+        if (!_volumes.TryGetValue(key, out var heard) || !_maps.TryGetValue(key, out var map))
+            return;
+        var volume = (byte[])heard.Clone();
+        fixed (byte* v = volume)
+        fixed (byte* m = map)
+        {
+            if (pa_channel_map_can_balance((nint)m) == 0 || pa_cvolume_set_balance((nint)v, (nint)m, Math.Clamp(balance, -100, 100) / 100f) == 0)
+                return;
+        }
+        WithName(device.Name, name =>
+        {
+            fixed (byte* v = volume)
+                Unref(output
+                    ? pa_context_set_sink_volume_by_name(_pulse, name, (nint)v, 0, 0)
+                    : pa_context_set_source_volume_by_name(_pulse, name, (nint)v, 0, 0));
+        });
+    });
+
+    /// <summary>
+    /// A meter of an input's level, until it is disposed. It records from
+    /// the device, as any program that listens to a microphone does.
+    /// </summary>
+    public AudioMeter Meter(AudioDevice input)
+    {
+        var meter = new AudioMeter(this, input.Name);
+        if (_loop == 0 || _disposed)
+            return meter;
+        pa_threaded_mainloop_lock(_loop);
+        try
+        {
+            meter.Handle = GCHandle.Alloc(meter);
+            _meters.Add(meter);
+            if (_pulse != 0 && pa_context_get_state(_pulse) == StateReady)
+                Record(meter);
+        }
+        finally
+        {
+            pa_threaded_mainloop_unlock(_loop);
+        }
+        return meter;
+    }
+
+    internal void EndMeter(AudioMeter meter)
+    {
+        if (meter.Disposed)
+            return;
+        meter.Disposed = true;
+        if (_loop == 0 || _disposed)
+            return;
+        pa_threaded_mainloop_lock(_loop);
+        try
+        {
+            StopRecording(meter);
+            _meters.Remove(meter);
+            if (meter.Handle.IsAllocated)
+                meter.Handle.Free();
+        }
+        finally
+        {
+            pa_threaded_mainloop_unlock(_loop);
+        }
+    }
+
+    /// <summary>With the lock: records the meter's device, peaks only, 25 a second.</summary>
+    void Record(AudioMeter meter)
+    {
+        var spec = stackalloc byte[12];
+        *(int*)spec = SampleFloat32Le;
+        *(uint*)(spec + 4) = 25;
+        spec[8] = 1;
+        var stream = pa_stream_new(_pulse, "Level meter", (nint)spec, 0);
+        if (stream == 0)
+        {
+            Report($"no level meter for {meter.Device}");
+            return;
+        }
+        // maxlength, tlength, prebuf, minreq: the server's; fragsize: one sample.
+        var attributes = stackalloc uint[5] { uint.MaxValue, uint.MaxValue, uint.MaxValue, uint.MaxValue, sizeof(float) };
+        pa_stream_set_read_callback(stream, &OnLevel, GCHandle.ToIntPtr(meter.Handle));
+        var connected = 0;
+        WithName(meter.Device, name =>
+            connected = pa_stream_connect_record(stream, name, (nint)attributes, StreamDontMove | StreamPeakDetect | StreamAdjustLatency));
+        if (connected < 0)
+        {
+            Report($"no level meter for {meter.Device}");
+            pa_stream_set_read_callback(stream, null, 0);
+            pa_stream_unref(stream);
+            return;
+        }
+        meter.Stream = stream;
+    }
+
+    internal void PostLevel(AudioMeter meter, double level) => _context.Post(_ =>
+    {
+        if (!meter.Disposed && !_disposed)
+            meter.Raise(level);
+    }, null);
+
+    /// <summary>With the lock.</summary>
+    static void StopRecording(AudioMeter meter)
+    {
+        if (meter.Stream == 0)
+            return;
+        pa_stream_set_read_callback(meter.Stream, null, 0);
+        pa_stream_disconnect(meter.Stream);
+        pa_stream_unref(meter.Stream);
+        meter.Stream = 0;
+    }
+
+    [UnmanagedCallersOnly]
+    static void OnLevel(nint stream, nuint length, nint userdata)
+    {
+        try
+        {
+            if (userdata == 0 || GCHandle.FromIntPtr(userdata).Target is not AudioMeter { Disposed: false } meter)
+                return;
+            nint data;
+            nuint size;
+            if (pa_stream_peek(stream, &data, &size) < 0 || size == 0)
+                return;
+            // A hole has no data, but is dropped all the same.
+            var peak = data == 0 || size < sizeof(float) ? 0f : ((float*)data)[(int)(size / sizeof(float)) - 1];
+            pa_stream_drop(stream);
+            meter.Post(Math.Clamp(peak, 0, 1));
+        }
+        catch
+        {
+            // Nothing to report from here; the next sample tries again.
+        }
+    }
 
     /// <summary>Mutes or unmutes a device.</summary>
     public void SetMute(AudioDevice device, bool muted) => Locked(() =>
@@ -332,6 +513,8 @@ public sealed unsafe class AudioMixer : IDisposable
     {
         if (_pulse == 0)
             return;
+        foreach (var meter in _meters)
+            StopRecording(meter);
         pa_context_set_state_callback(_pulse, null, 0);
         pa_context_set_subscribe_callback(_pulse, null, 0);
         pa_context_disconnect(_pulse);
@@ -355,9 +538,16 @@ public sealed unsafe class AudioMixer : IDisposable
                     mixer.Report("connected to the audio server");
                     Unref(pa_context_subscribe(pulse, MaskSink | MaskSource | MaskSinkInput | MaskServer | MaskCard, 0, 0));
                     mixer.Ask();
+                    foreach (var meter in mixer._meters)
+                    {
+                        if (meter.Stream == 0)
+                            mixer.Record(meter);
+                    }
                     break;
                 case StateFailed or StateTerminated:
                     mixer.Report("the audio server went away");
+                    foreach (var meter in mixer._meters)
+                        StopRecording(meter);
                     mixer._pending = 0;
                     mixer._again = false;
                     mixer._volumes = [];
@@ -404,6 +594,7 @@ public sealed unsafe class AudioMixer : IDisposable
         _inputs = [];
         _streams = [];
         _heard = [];
+        _heardMaps = [];
         var self = GCHandle.ToIntPtr(_self);
         Unref(pa_context_get_server_info(_pulse, &OnServer, self));
         Unref(pa_context_get_sink_info_list(_pulse, &OnSink, self));
@@ -422,6 +613,7 @@ public sealed unsafe class AudioMixer : IDisposable
             return;
         }
         _volumes = _heard;
+        _maps = _heardMaps;
         Publish(new AudioState(_outputs, _inputs, _streams, _defaultOutput, _defaultInput), connected: true);
     }
 
@@ -466,12 +658,17 @@ public sealed unsafe class AudioMixer : IDisposable
                 return;
             var name = String(info, InfoName);
             var port = *(nint*)(info + InfoActivePort);
+            var map = info + InfoChannelMap;
+            var balanced = pa_channel_map_can_balance(map) != 0;
             var device = new AudioDevice(name, String(info, InfoDescription), Percent(info + InfoVolume), *(int*)(info + InfoMute) != 0)
             {
                 Port = port == 0 ? "" : String(port, PortDescription),
+                Balance = balanced ? (int)Math.Round(pa_cvolume_get_balance(info + InfoVolume, map) * 100) : null,
             };
             (output ? mixer._outputs : mixer._inputs).Add(device);
-            mixer._heard[DeviceKey(output, name)] = new ReadOnlySpan<byte>((void*)(info + InfoVolume), CVolumeSize).ToArray();
+            var key = DeviceKey(output, name);
+            mixer._heard[key] = new ReadOnlySpan<byte>((void*)(info + InfoVolume), CVolumeSize).ToArray();
+            mixer._heardMaps[key] = new ReadOnlySpan<byte>((void*)map, ChannelMapSize).ToArray();
         }
         catch (Exception e)
         {
@@ -547,6 +744,13 @@ public sealed unsafe class AudioMixer : IDisposable
         {
             pa_threaded_mainloop_lock(_loop);
             Drop();
+            foreach (var meter in _meters)
+            {
+                meter.Disposed = true;
+                if (meter.Handle.IsAllocated)
+                    meter.Handle.Free();
+            }
+            _meters.Clear();
             pa_threaded_mainloop_unlock(_loop);
             pa_threaded_mainloop_stop(_loop);
             pa_threaded_mainloop_free(_loop);

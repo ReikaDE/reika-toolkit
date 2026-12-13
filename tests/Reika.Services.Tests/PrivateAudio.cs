@@ -113,6 +113,20 @@ sealed class PrivateAudio : IAsyncDisposable
         Spawn("play " + program, "/usr/bin/pacat", "--raw", $"--property=application.name={program}",
             $"--property=application.icon_name={icon}", "/dev/zero");
 
+    /// <summary>Plays a steady signal at half of full scale on an output, for 20 seconds.</summary>
+    public void PlayHalf(string sink)
+    {
+        var file = Path.Combine(_folder, "half.raw");
+        if (!File.Exists(file))
+        {
+            var samples = new float[48000 * 20];
+            Array.Fill(samples, 0.5f);
+            File.WriteAllBytes(file, System.Runtime.InteropServices.MemoryMarshal.AsBytes(samples.AsSpan()).ToArray());
+        }
+        Spawn("half " + sink, "/usr/bin/pacat", "--raw", "--format=float32le", "--channels=1", "--rate=48000",
+            $"--device={sink}", file);
+    }
+
     /// <summary>Runs <c>pactl</c> against this server; its output.</summary>
     public string Pactl(params string[] arguments)
     {

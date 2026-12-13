@@ -58,6 +58,13 @@ public sealed record BatteryStatus(int Percent, ChargeState State, TimeSpan? Tim
 /// <summary>A connected device's battery, such as a mouse's.</summary>
 public sealed record PowerDevice(string Path, string Name, PowerDeviceKind Kind, int Percent);
 
+/// <summary>
+/// The battery's charge limit (UPower 1.90 and later, where the battery
+/// supports one): charging stops at <paramref name="End"/> percent while it is
+/// on, and starts again below <paramref name="Start"/>.
+/// </summary>
+public sealed record ChargeLimit(bool Enabled, int Start, int End);
+
 /// <summary>Everything the power service knows, at one moment.</summary>
 public sealed record PowerState
 {
@@ -91,11 +98,17 @@ public sealed record PowerState
     /// <summary>Sleep and idle are blocked by this service's own inhibitor.</summary>
     public bool SleepBlocked { get; init; }
 
+    /// <summary>The computer has a lid (a laptop).</summary>
+    public bool HasLid { get; init; }
+
+    /// <summary>The computer's battery's charge limit; null where it has none.</summary>
+    public ChargeLimit? ChargeLimit { get; init; }
+
     /// <summary>The same in every part.</summary>
     public bool Equals(PowerState? other) =>
         other is not null && Battery == other.Battery && OnBattery == other.OnBattery && Profile == other.Profile
         && PerformanceDegraded == other.PerformanceDegraded && Keyboard == other.Keyboard && KeyboardSteps == other.KeyboardSteps
-        && SleepBlocked == other.SleepBlocked && Devices.SequenceEqual(other.Devices) && Profiles.SequenceEqual(other.Profiles);
+        && SleepBlocked == other.SleepBlocked && HasLid == other.HasLid && ChargeLimit == other.ChargeLimit && Devices.SequenceEqual(other.Devices) && Profiles.SequenceEqual(other.Profiles);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(Battery, OnBattery, Profile, Keyboard, SleepBlocked, Devices.Count);
@@ -126,6 +139,8 @@ public sealed class PowerService : IAsyncDisposable
     DBusConnection? _connection;
     ObjectPath _display;
     KbdBacklight? _keyboard;
+    // The battery whose charge limit is offered.
+    ObjectPath? _chargeBattery;
     PowerProfiles? _profiles;
     System.Runtime.InteropServices.SafeHandle? _inhibitor;
     bool _disposed;
@@ -187,6 +202,9 @@ public sealed class PowerService : IAsyncDisposable
         await Watch(async () => await upower.WatchDeviceRemovedAsync(path => Post(() => RemoveDevice(path)), emitOnCapturedContext: false));
         await Watch(async () => await upower.WatchPropertiesChangedAsync((IChangedUPowerProperties changed) => { _ = ReadOnBatteryAsync(upower); }, emitOnCapturedContext: false));
         await ReadOnBatteryAsync(upower);
+        var lid = await Calls.Run(upower.GetLidIsPresentAsync, _callTimeout);
+        if (lid.Ok)
+            Post(() => Publish(State with { HasLid = lid.Value }));
         await AddDeviceAsync(_display);
         var devices = await Calls.Run(upower.EnumerateDevicesAsync, _callTimeout);
         if (devices.Ok)
@@ -234,6 +252,19 @@ public sealed class PowerService : IAsyncDisposable
                 : null;
             Post(() => Publish(State with { Battery = battery }));
             return;
+        }
+        // The computer's own battery: its charge limit, where it has one.
+        if (p.PowerSupply && p.Type == (uint)PowerDeviceKind.Battery && p.IsPresent && (_chargeBattery is null || _chargeBattery == path))
+        {
+            var limit = p.ChargeThresholdSupported
+                ? new ChargeLimit(p.ChargeThresholdEnabled, (int)p.ChargeStartThreshold, (int)p.ChargeEndThreshold)
+                : null;
+            if (limit is not null)
+                _chargeBattery = path;
+            Post(() => Publish(State with { ChargeLimit = limit }));
+            // Still watched, for its limit; its level is in the display device.
+            if (limit is not null)
+                return;
         }
         // The computer's own batteries are in the display device already; line power has no level.
         if (p.PowerSupply || p.Type == LinePower || p.Type == (uint)PowerDeviceKind.Battery || !p.IsPresent && p.Percentage <= 0)
@@ -331,6 +362,22 @@ public sealed class PowerService : IAsyncDisposable
         var degraded = properties.PerformanceDegraded;
         Post(() => Publish(State with { Profiles = names, Profile = active, PerformanceDegraded = degraded }));
         return true;
+    }
+
+    /// <summary>
+    /// Turns the battery's charge limit on or off (polkit's
+    /// <c>org.freedesktop.UPower.enable-charging-limit</c>, allowed for the
+    /// active login). False where it cannot.
+    /// </summary>
+    public async Task<bool> SetChargeLimitAsync(bool enabled)
+    {
+        if (_connection is not { } connection || _chargeBattery is not { } path)
+            return false;
+        var device = new Device(connection, UPowerName, path);
+        var set = await Calls.Run(() => device.EnableChargeThresholdAsync(enabled), _callTimeout);
+        if (!set.Ok)
+            Report($"cannot turn the charge limit {(enabled ? "on" : "off")}: {set.Problem}");
+        return set.Ok;
     }
 
     /// <summary>Makes a profile the active one.</summary>
