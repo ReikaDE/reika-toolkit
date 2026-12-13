@@ -67,8 +67,10 @@ public sealed class BacklightWatcher : IDisposable
     {
         if (_disposed || _device is null)
             return;
+        // A read that fails (a file being written, a moment's error) keeps
+        // the last level: the backlight is still there.
         var level = Read(_root, _device);
-        if (level == Level)
+        if (level is null || level == Level)
             return;
         Level = level;
         Changed?.Invoke(this, EventArgs.Empty);

@@ -68,10 +68,21 @@ public sealed class BacklightWatcherTests : IDisposable
         watcher.Changed += (_, _) => Interlocked.Increment(ref changes);
         Assert.True(watcher.Start());
         Assert.Equal(("amdgpu_bl1", 50), (watcher.Device, watcher.Level));
+        // Written as a program writes: emptied first, then the new level.
+        // The empty moment must not read as no backlight.
         await File.WriteAllTextAsync(Path.Combine(_root, "amdgpu_bl1", "actual_brightness"), "150\n", TestContext.Current.CancellationToken);
         var waited = Stopwatch.StartNew();
-        while (Volatile.Read(ref changes) == 0 && waited.Elapsed < TimeSpan.FromSeconds(5))
+        while (watcher.Level != 75 && waited.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Assert.NotNull(watcher.Level);
             await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+        Assert.Equal(75, watcher.Level);
+        Assert.True(Volatile.Read(ref changes) >= 1);
+
+        // A level that cannot be read for a moment keeps the last one.
+        await File.WriteAllTextAsync(Path.Combine(_root, "amdgpu_bl1", "actual_brightness"), "", TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
         Assert.Equal(75, watcher.Level);
     }
 }
