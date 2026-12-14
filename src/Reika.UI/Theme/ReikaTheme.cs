@@ -150,7 +150,7 @@ public sealed class ReikaTheme : Styles
     void FillFonts()
     {
         foreach (var key in _theme.Fonts.Keys)
-            Resources["Reika.Font." + Pascal(key)] = FontStacks.ToFontFamily(FontStacks.For(_theme, key, L.Language));
+            Resources["Reika.Font." + Pascal(key)] = FontStacks.ToFontFamily(FontStacks.For(_theme, key, L.Language, Appearance.Han));
         if (Resources.TryGetResource("Reika.Font.Ui", null, out var ui) && ui is FontFamily family)
             Resources["ContentControlThemeFontFamily"] = family;
     }

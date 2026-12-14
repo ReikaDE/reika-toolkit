@@ -53,6 +53,7 @@ public static class IconGlyphs
         ["keyboard"] = ("M2 6h20v12H2z M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10", null),
         ["display"] = ("M3 4h18v12H3z M8 20h8", null),
         ["panel"] = ("M3 4h18v16H3z M3 16h18", null),
+        ["globe"] = ("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z M3 12h18 M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9", null),
         ["tracks"] = ("M9 17.5V5l11-2v12.5 M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z", null),
     };
 

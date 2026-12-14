@@ -166,6 +166,22 @@ public sealed class ThemeFileTests : EnvironmentTest
             Appearance.Override("night");
             Assert.Same(ThemeData.BuiltIn, Appearance.Current);
             Assert.Equal(["dusk", "dawn", "night"], changes.Skip(changes.Count - 3));
+            Assert.Equal("ja", Appearance.Han);
+
+            // The Han forms: a change is a change of appearance; an unknown value is Japanese.
+            File.WriteAllText(Path.Combine(Root, "config/reika/comp/config.toml"), "version = 1\n[appearance]\ntheme = \"dusk\"\nhan = \"zh-cn\"\n");
+            Appearance.Reload();
+            Assert.Equal("zh-CN", Appearance.Han);
+            Assert.Equal("night", changes[^1]);
+            Assert.Equal(4, changes.Count(c => c is "dusk" or "dawn" or "night"));
+            var problems = new List<string>();
+            void OnProblem(object? sender, string problem) => problems.Add(problem);
+            Appearance.Problem += OnProblem;
+            File.WriteAllText(Path.Combine(Root, "config/reika/comp/config.toml"), "version = 1\n[appearance]\nhan = \"klingon\"\n");
+            Appearance.Reload();
+            Appearance.Problem -= OnProblem;
+            Assert.Equal("ja", Appearance.Han);
+            Assert.Contains(problems, p => p.Contains("appearance.han", StringComparison.Ordinal));
         }
         finally
         {

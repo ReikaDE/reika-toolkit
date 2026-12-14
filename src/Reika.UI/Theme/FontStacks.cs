@@ -8,8 +8,9 @@ namespace Reika.UI.Theme;
 /// <summary>
 /// The theme's font stacks for a UI language. Han characters look different
 /// in Japanese, Chinese, and Korean, so the language's own CJK face goes
-/// right after the Latin face; text in any other language gets the Japanese
-/// forms, the design's own fallback.
+/// right after the Latin face; text in any other language gets the forms of
+/// <c>han</c> (<see cref="Appearance.Han"/>): the Japanese forms, the
+/// design's own fallback, unless the user chose others.
 /// </summary>
 public static class FontStacks
 {
@@ -25,11 +26,15 @@ public static class FontStacks
         ["ko"] = ("Noto Sans CJK KR", "Noto Sans CJK KR"),
     };
 
-    /// <summary>The family names for <paramref name="key"/> (<c>ui</c>, <c>mono</c>) in <paramref name="language"/>.</summary>
-    public static IReadOnlyList<string> For(ThemeData theme, string key, string language)
+    /// <summary>
+    /// The family names for <paramref name="key"/> (<c>ui</c>, <c>mono</c>)
+    /// in <paramref name="language"/>, with <paramref name="han"/>'s forms
+    /// for Han characters when the language is not Chinese, Japanese, or Korean.
+    /// </summary>
+    public static IReadOnlyList<string> For(ThemeData theme, string key, string language, string han = "ja")
     {
         var stack = theme.Fonts.TryGetValue(key, out var s) ? s : ["sans-serif"];
-        var face = CjkFace(language, key);
+        var face = CjkFace(language, key) ?? (IsCjk(language) ? null : CjkFace(han, key));
         if (face is null)
             return stack;
         var list = stack.ToList();
@@ -51,6 +56,8 @@ public static class FontStacks
         }).Distinct().ToList();
         return new FontFamily(string.Join(", ", names));
     }
+
+    static bool IsCjk(string language) => language.Split('-')[0] is "ja" or "zh" or "ko";
 
     static string? CjkFace(string language, string key)
     {

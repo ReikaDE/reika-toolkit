@@ -66,6 +66,22 @@ public sealed class TokenTests
         Assert.Equal(stack.Count, stack.Distinct().Count());
     }
 
+    /// <summary>The user's choice of forms applies only to a UI outside Chinese, Japanese, and Korean.</summary>
+    [Theory]
+    [InlineData("en-US", "zh-CN", "Noto Sans CJK SC")]
+    [InlineData("de-DE", "zh-TW", "Noto Sans CJK TC")]
+    [InlineData("en-US", "ko", "Noto Sans CJK KR")]
+    [InlineData("en-US", "ja", "Noto Sans JP")]
+    [InlineData("ja-JP", "zh-CN", "Noto Sans JP")]
+    [InlineData("ko-KR", "zh-CN", "Noto Sans CJK KR")]
+    public void HanFormsCanBeChosen(string language, string han, string second)
+    {
+        var stack = FontStacks.For(ThemeData.BuiltIn, "ui", language, han);
+        Assert.Equal("Chakra Petch", stack[0]);
+        Assert.Equal(second, stack[1]);
+        Assert.Equal(stack.Count, stack.Distinct().Count());
+    }
+
     [Fact]
     public void GenericFamiliesBecomeTheDefault()
     {
