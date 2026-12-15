@@ -9,6 +9,10 @@
     <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The compositor's settings: the cursor for launched programs. -->
+    <ProjectReference Include="../Reika.Config/Reika.Config.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Reika.Desktop.Tests" />
   </ItemGroup>
 </Project>

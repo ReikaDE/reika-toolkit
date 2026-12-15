@@ -95,6 +95,32 @@ public sealed class ApplicationsTests : IDisposable
     }
 
     [Fact]
+    public void Programs_get_the_compositors_cursor_in_Reika()
+    {
+        var system = _tree.Write("comp/system.toml", "[cursor]\ntheme = \"\"\nsize = 0\n");
+        var user = Path.Join(_tree.Root, "comp/user.toml");
+        var layers = new Reika.Config.ConfigLayers([system, user]);
+        var reika = new Launcher(_tree.Environment("Reika")) { Compositor = layers };
+        // Nothing set: the program keeps its own.
+        Assert.Empty(reika.Cursor());
+        _tree.Write("comp/user.toml", "version = 1\n[cursor]\ntheme = \"Later\"\nsize = 48\n");
+        Assert.Equal(new Dictionary<string, string> { ["XCURSOR_THEME"] = "Later", ["XCURSOR_SIZE"] = "48" }, reika.Cursor());
+        // Not in another desktop, whose compositor is another.
+        Assert.Empty(new Launcher(_tree.Environment("KDE")) { Compositor = layers }.Cursor());
+        // A file with a mistake: nothing.
+        _tree.Write("comp/user.toml", "version = 1\n[cursor\n");
+        Assert.Empty(reika.Cursor());
+
+        // And the started program has them.
+        _tree.Write("comp/user.toml", "version = 1\n[cursor]\ntheme = \"Later\"\nsize = 48\n");
+        var mark = Path.Join(_tree.Root, "cursor");
+        Assert.True(reika.Run(["/bin/sh", "-c", $"echo \"$XCURSOR_THEME $XCURSOR_SIZE\" > '{mark}'"], _tree.Root));
+        for (var i = 0; i < 100 && !(File.Exists(mark) && File.ReadAllText(mark).EndsWith('\n')); i++)
+            Thread.Sleep(20);
+        Assert.Equal("Later 48\n", File.ReadAllText(mark));
+    }
+
+    [Fact]
     public void The_installed_entries_read()
     {
         // This machine's own: every one has a name and a command that splits.

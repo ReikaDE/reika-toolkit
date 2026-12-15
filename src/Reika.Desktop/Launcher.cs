@@ -2,13 +2,16 @@
 // SPDX-License-Identifier: MIT
 
 using System.Diagnostics;
+using Reika.Config;
 
 namespace Reika.Desktop;
 
 /// <summary>
 /// Starts applications. In a Reika session with <c>reika-session</c>
 /// installed, each one goes through <c>reika-session run --</c>, which
-/// gives it a systemd scope of its own.
+/// gives it a systemd scope of its own, and the cursor's theme and size
+/// the compositor uses now, which may have changed since this program
+/// started.
 /// </summary>
 public sealed class Launcher
 {
@@ -16,6 +19,9 @@ public sealed class Launcher
 
     /// <summary>A launcher for an environment.</summary>
     public Launcher(XdgEnvironment environment) => _environment = environment;
+
+    /// <summary>The compositor's settings, for the cursor; its standard layers when null.</summary>
+    public ConfigLayers? Compositor { get; init; }
 
     /// <summary>The terminal for <c>Terminal=true</c> entries, with the flag before the command.</summary>
     public IReadOnlyList<string> Terminal { get; init; } = ["alacritty", "-e"];
@@ -44,14 +50,18 @@ public sealed class Launcher
         if (line is null)
             return false;
         var dir = entry.WorkingDirectory is { } d && Directory.Exists(d) ? d : _environment.Home;
-        return Start(line, dir);
+        return Start(line, dir, Cursor());
     }
 
     /// <summary>Starts a command line as it is, wrapped.</summary>
     public bool Run(IReadOnlyList<string> args, string? workingDirectory = null)
-        => args.Count > 0 && Start(Wrap(args), workingDirectory ?? _environment.Home);
+        => args.Count > 0 && Start(Wrap(args), workingDirectory ?? _environment.Home, Cursor());
 
-    static bool Start(IReadOnlyList<string> line, string dir)
+    /// <summary>The compositor's cursor as <c>XCURSOR_THEME</c> and <c>XCURSOR_SIZE</c>, in Reika; none elsewhere.</summary>
+    internal IReadOnlyDictionary<string, string> Cursor()
+        => _environment.IsReika ? CompositorCursor.Read(Compositor).Variables : new Dictionary<string, string>();
+
+    static bool Start(IReadOnlyList<string> line, string dir, IReadOnlyDictionary<string, string> variables)
     {
         var info = new ProcessStartInfo(line[0])
         {
@@ -63,6 +73,8 @@ public sealed class Launcher
         // Not the shell's own activation token or startup ID.
         info.Environment.Remove("XDG_ACTIVATION_TOKEN");
         info.Environment.Remove("DESKTOP_STARTUP_ID");
+        foreach (var (name, value) in variables)
+            info.Environment[name] = value;
         try
         {
             using var process = Process.Start(info);
