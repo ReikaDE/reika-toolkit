@@ -2,6 +2,8 @@
   <PropertyGroup>
     <RootNamespace>Reika.UI</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- dlopen, for HarfBuzzSharp (OwnHarfBuzz.cs). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" />

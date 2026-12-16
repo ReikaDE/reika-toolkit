@@ -89,9 +89,13 @@ sealed class HeadlessCompositor : IDisposable
     /// Starts a program as a client of this compositor, with its standard
     /// output and error redirected: read both, or it stops once a pipe is full.
     /// </summary>
-    public Process Start(string program, IEnumerable<string> args) => Start(program, args, client: true);
+    /// <param name="program">The program.</param>
+    /// <param name="args">Its arguments.</param>
+    /// <param name="environment">Variables to set besides the compositor's.</param>
+    public Process Start(string program, IEnumerable<string> args, IReadOnlyDictionary<string, string>? environment = null)
+        => Start(program, args, client: true, environment);
 
-    Process Start(string program, IEnumerable<string> args, bool client)
+    Process Start(string program, IEnumerable<string> args, bool client, IReadOnlyDictionary<string, string>? environment = null)
     {
         var info = new ProcessStartInfo
         {
@@ -127,6 +131,8 @@ sealed class HeadlessCompositor : IDisposable
         env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-bus");
         if (client)
             env["WAYLAND_DISPLAY"] = Socket;
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+            env[name] = value;
         return Process.Start(info)!;
     }
 
