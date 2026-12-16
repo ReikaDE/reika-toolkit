@@ -23,6 +23,9 @@ public sealed class CatalogTests : LanguageTest
             save-as = Save_as
                 .accesskey = a
             today = Today is { $date }.
+            full-date = dddd, MMMM d, yyyy
+            time-12 = h:mm tt
+            unit = ms
             """],
         ["ja-JP"] = ["""
             hello = こんにちは、{ $name }さん。
@@ -117,6 +120,20 @@ public sealed class CatalogTests : LanguageTest
         // Numbers are not accented, and the access key stays the key typed.
         Assert.StartsWith("[1,234.5 ƓƁ", Catalog.Format("size", ("size", 1234.5)), StringComparison.Ordinal);
         Assert.StartsWith("[_Eḓīŧ", Catalog.Label("edit-menu"), StringComparison.Ordinal);
+        Assert.Empty(Problems);
+    }
+
+    /// <summary>A date pattern keeps its fields, and its brackets come through the formatting.</summary>
+    [Fact]
+    public void PseudoLocaleKeepsDatePatterns()
+    {
+        var date = new DateTime(2026, 12, 16, 14, 5, 0);
+        var full = In(Localization.PseudoLanguage, () => Catalog.Format("full-date"));
+        Assert.StartsWith("[Wednesday, December 16, 2026·", date.ToString(full, System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        var time = In(Localization.PseudoLanguage, () => Catalog.Format("time-12"));
+        Assert.StartsWith("[2:05 PM·", date.ToString(time, System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        // A word made of the same letters is still text.
+        Assert.StartsWith("[mş", In(Localization.PseudoLanguage, () => Catalog.Format("unit")), StringComparison.Ordinal);
         Assert.Empty(Problems);
     }
 

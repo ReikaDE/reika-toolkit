@@ -28,6 +28,10 @@ public static class ReikaAppBuilder
             .UseSkia()
             .UseHarfBuzz()
             .With(options)
-            .AfterSetup(_ => CompositorLoss.Watch());
+            .AfterSetup(_ =>
+            {
+                CompositorLoss.Watch();
+                TextAudit.StartIfAsked();
+            });
     }
 }

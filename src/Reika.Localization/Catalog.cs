@@ -42,7 +42,7 @@ public sealed class Catalog
         foreach (var (locale, texts) in sources)
             _locales[locale] = Build(locale, texts, transform: null);
         if (sources.TryGetValue(Localization.SourceLanguage, out var source))
-            _pseudo = Build(Localization.SourceLanguage, source, s => Pseudo.Accent(s));
+            _pseudo = Build(Localization.SourceLanguage, source, s => Pseudo.IsDatePattern(s) ? s : Pseudo.Accent(s));
     }
 
     /// <summary>The languages this catalog has, besides the pseudo-locale.</summary>
