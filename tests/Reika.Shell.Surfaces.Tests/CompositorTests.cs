@@ -41,6 +41,42 @@ public sealed class CompositorTests
         await gallery.WaitFor(l => l == "panel HEADLESS-2: closed");
     }
 
+    /// <summary>
+    /// A window opened while no monitor is connected gets closed, not
+    /// configured: it must not stop the program (the shell hung for good).
+    /// </summary>
+    [Fact]
+    public async Task AWindowWithoutAnOutputClosesInsteadOfHanging()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var gallery = new FileInfo(HeadlessCompositor.Gallery);
+        var path = gallery.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? gallery.FullName;
+        using var comp = await HeadlessCompositor.StartAsync(program!,
+            outputs: ["640x480"],
+            settings: $"""
+                version = 1
+
+                [privileged]
+                "{path}" = ["lock"]
+                """,
+            script: """
+                wait-windows 1 20000
+                wait 3000
+                unplug HEADLESS-1
+                wait 6000
+                plug 640x480 HEADLESS-1
+                wait 60000
+                """);
+        using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--no-screen", "--panel"]));
+
+        await lines.WaitFor(l => l == "no screen: panel shown");
+        await lines.WaitFor(l => l == "no screen: panel closed");
+        await lines.WaitFor(l => l == "no screen: lock window shown");
+        await lines.WaitFor(l => l == "no screen: lock window closed");
+        await lines.WaitFor(l => l == "outputs: HEADLESS-1 640x480");
+    }
+
     [Fact]
     public async Task ALockWindowOnEveryOutputUntilUnlocked()
     {

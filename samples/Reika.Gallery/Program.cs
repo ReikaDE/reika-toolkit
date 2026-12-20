@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using Avalonia.Wayland;
 using Reika.Shell.Surfaces;
 using Reika.UI;
 using Reika.UI.Theme;
@@ -26,6 +28,8 @@ namespace Reika.Gallery;
 /// <c>--lock-for SECONDS</c> unlocks by itself. <c>--windows</c> prints
 /// every program's windows and the desktops as they change, and
 /// <c>--windows-act</c> also drives its own window through them.
+/// <c>--no-screen</c> opens a panel and a lock window a second after the
+/// last output goes, for which the compositor has no place.
 /// </summary>
 public static class Program
 {
@@ -93,6 +97,8 @@ sealed class App : Application
                     _panels = Panels(GalleryTray.Start(args));
                 if (args.Contains("--windows") || args.Contains("--windows-act"))
                     await GalleryWindows.StartAsync(args.Contains("--windows-act"));
+                if (args.Contains("--no-screen"))
+                    await WithoutScreenAsync();
                 if (args.Contains("--lock"))
                     await LockAsync(Program.Option(args, "--lock-for") is { } lockFor ? Seconds(lockFor) : null);
             };
@@ -120,6 +126,33 @@ sealed class App : Application
         ShellOutputs.Changed += (_, _) =>
             Console.WriteLine($"outputs: {string.Join(", ", ShellOutputs.Current.Select(o => $"{o.Name} {o.PixelWidth}x{o.PixelHeight}"))}");
         return panels;
+    }
+
+    static async Task WithoutScreenAsync()
+    {
+        await ShellOutputs.WhenKnownAsync();
+        while (ShellOutputs.Current.Count > 0)
+            await Task.Delay(100);
+        await Task.Delay(1000);
+        var panel = new ShellWindow(new ShellSurfaceOptions
+        {
+            Edges = ShellEdges.Bottom,
+            Width = 200,
+            Height = 40,
+            Namespace = "reika-gallery-no-screen",
+        });
+        panel.Closed += (_, _) => Console.WriteLine("no screen: panel closed");
+        panel.Show();
+        Console.WriteLine("no screen: panel shown");
+        var sessionLock = WaylandSessionLock.Lock();
+        var window = new Window(sessionLock.CreateSurfaceImpl("HEADLESS-1"));
+        window.Closed += (_, _) =>
+        {
+            Console.WriteLine("no screen: lock window closed");
+            sessionLock.Unlock();
+        };
+        window.Show();
+        Console.WriteLine("no screen: lock window shown");
     }
 
     static async Task LockAsync(TimeSpan? unlockAfter)
