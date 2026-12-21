@@ -77,6 +77,81 @@ public sealed class CompositorTests
         await lines.WaitFor(l => l == "outputs: HEADLESS-1 640x480");
     }
 
+    /// <summary>Several monitors at once, some rounds: all but the first are at scale 1.5.</summary>
+    const int Rounds = 4, Together = 4;
+
+    static readonly string[] Later = [.. from round in Enumerable.Range(1, Rounds)
+                                         from monitor in Enumerable.Range(2, Together - 1)
+                                         select $"M{monitor}-{round}"];
+
+    static string PlugTogether(string beforeTheLastGo = "") => string.Join('\n', Enumerable.Range(1, Rounds).SelectMany(round => (string[])
+    [
+        $"plug 640x480 M1-{round}",
+        .. Later.Where(n => n.EndsWith($"-{round}", StringComparison.Ordinal)).Select(n => $"plug 960x720*1.5 {n}"),
+        "wait 1500",
+        round == Rounds ? beforeTheLastGo : "",
+        .. Enumerable.Range(1, Together).Select(monitor => $"unplug M{monitor}-{round}"),
+        "wait 500",
+    ]));
+
+    /// <summary>
+    /// Monitors that come back together: a window for the second one could
+    /// open on another, whose name was known already.
+    /// </summary>
+    [Fact]
+    public async Task WindowsForMonitorsPluggedInTogetherAreOnTheirOwn()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        using var comp = await HeadlessCompositor.StartAsync(program!, outputs: ["640x480"],
+            script: $"""
+                wait-windows 1 20000
+                wait 3000
+                unplug HEADLESS-1
+                wait 500
+                {PlugTogether()}
+                wait 60000
+                """);
+        using var gallery = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--panel"]));
+
+        await gallery.WaitFor(l => l == $"panels: removed M{Together}-{Rounds} ()");
+        var opened = gallery.All.Where(l => l.Contains(": opened", StringComparison.Ordinal)
+            && Later.Any(n => l.StartsWith($"panel {n}:", StringComparison.Ordinal)));
+        Assert.Equal(Later.Select(n => $"panel {n}: opened, scale 1.5"), opened);
+    }
+
+    /// <summary>
+    /// The same while locked, where a second lock window on one monitor is a
+    /// protocol error: the lock program ended, and nothing could unlock.
+    /// </summary>
+    [Fact]
+    public async Task MonitorsPluggedInTogetherWhileLockedCanBeUnlocked()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var gallery = new FileInfo(HeadlessCompositor.Gallery);
+        var path = gallery.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? gallery.FullName;
+        using var comp = await HeadlessCompositor.StartAsync(program!, outputs: ["640x480"],
+            settings: $"""
+                version = 1
+
+                [privileged]
+                "{path}" = ["lock"]
+                """,
+            script: $"""
+                wait-windows 1 20000
+                wait 3000
+                unplug HEADLESS-1
+                wait 500
+                {PlugTogether("key 30\nkey 48\nkey enter\nwait 60000")}
+                """);
+        using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--lock"]));
+
+        await lines.WaitFor(l => l == $"lock: window for {Later[^1]}");
+        await lines.WaitFor(l => l == "lock: unlocked");
+        Assert.DoesNotContain(lines.All, l => l.StartsWith("lock: finished", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task ALockWindowOnEveryOutputUntilUnlocked()
     {
