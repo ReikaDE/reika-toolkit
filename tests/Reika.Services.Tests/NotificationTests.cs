@@ -263,6 +263,44 @@ public sealed class NotificationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task TheHostShowsItsOwn()
+    {
+        var server = await ServerAsync();
+        var (_, proxy) = await SenderAsync();
+        var signals = new ConcurrentQueue<string>();
+        using var invoked = await proxy.WatchActionInvokedAsync(a => signals.Enqueue($"{a.Id} {a.ActionKey}"), emitOnCapturedContext: false);
+        var chosen = new ConcurrentQueue<string>();
+        server.OwnInvoked += (id, key) => chosen.Enqueue($"{id} {key}");
+        var mine = new Reika.Services.Notifications.Notification { Id = 0, AppName = "Host", Summary = "Mine", Actions = [new NotificationAction("open", "Open")] };
+
+        // It has a number of its own, also beside a program's.
+        var first = await server.OnContextAsync(() => server.Show(mine));
+        Assert.Equal(first, (await NextAsync("the host's")).Notification.Id);
+        var other = await Send(proxy, "a program's", actions: ["open", "Open"]);
+        await NextAsync("the program's");
+        Assert.NotEqual(first, other);
+
+        // The choice goes to the host, not to programs.
+        Assert.False(await server.OnContextAsync(() => server.Invoke(first, "open")));
+        Assert.Equal([$"{first} open"], chosen.ToArray());
+        Assert.False(await server.OnContextAsync(() => server.Invoke(other, "open")));
+        await UntilAsync(() => signals.Count >= 1, "the program's action");
+        Assert.Equal([$"{other} open"], signals.ToArray());
+        Assert.Single(chosen);
+
+        // Taken away, it is gone everywhere.
+        var second = await server.OnContextAsync(() => server.Show(mine));
+        await NextAsync("the second");
+        await server.OnContextAsync(() =>
+        {
+            server.Withdraw(second);
+            return true;
+        });
+        await UntilAsync(() => _withdrawn.Contains(second), "taken away");
+        Assert.DoesNotContain(second, await server.OnContextAsync(() => server.Open));
+    }
+
+    [Fact]
     public async Task ASecondServerWaitsForTheName()
     {
         var first = await ServerAsync();

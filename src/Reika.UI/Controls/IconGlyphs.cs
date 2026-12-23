@@ -54,6 +54,14 @@ public static class IconGlyphs
         ["display"] = ("M3 4h18v12H3z M8 20h8", null),
         ["panel"] = ("M3 4h18v16H3z M3 16h18", null),
         ["globe"] = ("M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z M3 12h18 M12 3c-2.5 2.5-3.5 5.5-3.5 9s1 6.5 3.5 9 M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9", null),
+        // Networks: the signal in four steps, and the ways to have none.
+        ["wifi"] = ("M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0 M11 19h2v2h-2z", null),
+        ["wifi-3"] = ("M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0 M11 19h2v2h-2z", null),
+        ["wifi-2"] = ("M8.5 16a5 5 0 0 1 7 0 M11 19h2v2h-2z", null),
+        ["wifi-1"] = ("M11 19h2v2h-2z", null),
+        ["wifi-off"] = ("M2 9a15 15 0 0 1 7-4M14 4.6a15 15 0 0 1 8 4.4M5 12.5a10 10 0 0 1 5-2.7M11 19h2v2h-2z M4 3l16 18", null),
+        ["wired"] = ("M4 5h16v11h-4v3H8v-3H4z M8 5v4M12 5v4M16 5v4", null),
+        ["airplane"] = ("M12 2.5L10.5 5v5L3 14.5v2l7.5-2V18L8 20v1.5l4-1 4 1V20l-2.5-2v-3.5l7.5 2v-2L13.5 10V5z", null),
         ["tracks"] = ("M9 17.5V5l11-2v12.5 M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z", null),
     };
 

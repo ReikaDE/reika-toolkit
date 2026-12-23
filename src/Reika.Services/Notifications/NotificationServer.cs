@@ -198,6 +198,39 @@ public sealed class NotificationServer : IAsyncDisposable
     }
 
     /// <summary>
+    /// Shows a notification of the program that hosts the server, as if a
+    /// program had sent it. What the user chooses arrives at
+    /// <see cref="OwnInvoked"/>.
+    /// </summary>
+    /// <param name="notification">What it says; its ID, sender, and time are set here.</param>
+    /// <returns>Its ID, for <see cref="Withdraw"/>.</returns>
+    public uint Show(Notification notification)
+    {
+        uint id;
+        lock (_lock)
+        {
+            id = ++_lastId;
+            if (id == 0)
+                id = ++_lastId;
+            notification = notification with { Id = id, Sender = "", Received = DateTime.UtcNow };
+            _open[id] = notification;
+        }
+        Post(() => Notified?.Invoke(this, new NotificationEventArgs(notification, false)));
+        return id;
+    }
+
+    /// <summary>Takes one of <see cref="Show"/>'s away, also from the history.</summary>
+    /// <param name="id">What <see cref="Show"/> returned.</param>
+    public void Withdraw(uint id)
+    {
+        Forget(id);
+        Post(() => Withdrawn?.Invoke(this, id));
+    }
+
+    /// <summary>The user chose a button of one that <see cref="Show"/> showed: its ID, and the button's key.</summary>
+    public event Action<uint, string>? OwnInvoked;
+
+    /// <summary>
     /// The user chose a button (<c>default</c> for the notification
     /// itself). Unless it is resident, it then closes as dismissed.
     /// </summary>
@@ -209,7 +242,10 @@ public sealed class NotificationServer : IAsyncDisposable
             _open.TryGetValue(id, out open);
         if (open is null || _connection is not { } connection)
             return false;
-        connection.EmitActionInvoked(Path, id, key);
+        if (open.Sender.Length == 0)
+            OwnInvoked?.Invoke(id, key);
+        else
+            connection.EmitActionInvoked(Path, id, key);
         if (open.Resident)
             return true;
         Close(id, NotificationCloseReason.Dismissed);

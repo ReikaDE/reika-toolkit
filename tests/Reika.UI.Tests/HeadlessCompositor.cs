@@ -9,7 +9,8 @@ namespace Reika.UI.Tests;
 /// <summary>
 /// <c>reika-comp</c> headless, in folders of its own: its own runtime folder
 /// (and so its own socket), state, settings, and cache, and no session bus,
-/// so nothing it or a client starts reaches the user's session. Programs
+/// so nothing it or a client starts reaches the user's session; nor the
+/// machine's system bus, unless a test names one. Programs
 /// run with core dumps off. <c>REIKA_COMP</c> names the compositor; by
 /// default the release build in the <c>reika-comp</c> checkout beside this one.
 /// </summary>
@@ -129,6 +130,7 @@ sealed class HeadlessCompositor : IDisposable
             env[name] = path;
         }
         env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-bus");
+        env["DBUS_SYSTEM_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-system-bus");
         if (client)
             env["WAYLAND_DISPLAY"] = Socket;
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())

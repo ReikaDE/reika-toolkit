@@ -34,7 +34,7 @@ public enum RadioKind
 /// </summary>
 public sealed class RadioSwitch : IDisposable
 {
-    const string Device = "/dev/rfkill";
+    const string Kernel = "/dev/rfkill";
     const int EventSize = 8;
     const byte Add = 0, Delete = 1, Change = 2, ChangeAll = 3;
 
@@ -46,8 +46,9 @@ public sealed class RadioSwitch : IDisposable
 
     /// <summary>A switch; it starts with <see cref="Start"/>.</summary>
     /// <param name="context">Where events are raised: the UI thread's context. Without one, a thread of its own.</param>
-    public RadioSwitch(SynchronizationContext? context = null)
-        : this(context, () => Open(FileAccess.Read), () => Open(FileAccess.Write))
+    /// <param name="device">The kernel's device; another one in tests.</param>
+    public RadioSwitch(SynchronizationContext? context = null, string device = Kernel)
+        : this(context, () => Open(device, FileAccess.Read), () => Open(device, FileAccess.Write))
     {
     }
 
@@ -63,7 +64,7 @@ public sealed class RadioSwitch : IDisposable
         _write = write;
     }
 
-    static FileStream Open(FileAccess access) => new(Device, new FileStreamOptions
+    static FileStream Open(string device, FileAccess access) => new(device, new FileStreamOptions
     {
         Mode = FileMode.Open,
         Access = access,

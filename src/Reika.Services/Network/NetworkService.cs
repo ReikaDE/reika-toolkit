@@ -648,7 +648,7 @@ public sealed class NetworkService : IAsyncDisposable
 
     delegate void Write(ref MessageWriter writer);
 
-    internal static void WriteSettings(ref MessageWriter writer, Interfaces settings)
+    static void WriteSettings(ref MessageWriter writer, Interfaces settings)
     {
         var start = writer.WriteDictionaryStart();
         foreach (var (name, values) in settings)
@@ -667,7 +667,7 @@ public sealed class NetworkService : IAsyncDisposable
     /// routes (route-data), and the bus closes the connection for that. So
     /// those are written here.
     /// </summary>
-    internal static void WriteValues(ref MessageWriter writer, Dictionary<string, VariantValue> values)
+    static void WriteValues(ref MessageWriter writer, Dictionary<string, VariantValue> values)
     {
         var start = writer.WriteDictionaryStart();
         foreach (var (name, value) in values)

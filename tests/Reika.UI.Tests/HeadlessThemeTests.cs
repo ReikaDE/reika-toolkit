@@ -141,6 +141,36 @@ public sealed class HeadlessThemeTests
     }
 
     [Fact]
+    public async Task TheFocusRingIsNotClippedToItsControl()
+    {
+        var (rings, clipped) = await Run(() =>
+        {
+            var app = Application.Current!;
+            var theme = new ReikaTheme(ThemeData.BuiltIn);
+            app.Styles.Add(theme);
+            try
+            {
+                var button = new Button { Content = "x" };
+                var window = new Window { Content = button };
+                window.Show();
+                button.Focus(Avalonia.Input.NavigationMethod.Tab);
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                // It is drawn outside the control, where a clip leaves nothing.
+                var rings = window.GetVisualDescendants().OfType<FocusRing>().ToList();
+                var clipped = rings.Any(r => r.Clip is not null || r.ClipToBounds);
+                window.Close();
+                return (rings.Count, clipped);
+            }
+            finally
+            {
+                app.Styles.Remove(theme);
+            }
+        });
+        Assert.Equal(1, rings);
+        Assert.False(clipped);
+    }
+
+    [Fact]
     public async Task EveryControlGetsReikasTemplate()
     {
         var missing = await Run(() =>

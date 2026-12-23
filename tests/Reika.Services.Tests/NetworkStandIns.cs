@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 using System.Text;
-using Reika.Services.Network;
 using Tmds.DBus.Protocol;
 
 namespace Reika.Services.Tests;
@@ -81,6 +80,9 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
 
     /// <summary>The next GetManagedObjects fails this often.</summary>
     public int Unready { get; set; }
+
+    /// <summary>What a check of the internet finds; null: it fails.</summary>
+    public uint? Checked { get; set; }
 
     /// <summary>The calls that change something, in order.</summary>
     public List<string> Asked { get; } = [];
@@ -195,7 +197,7 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
         var writer = _connection.GetMessageWriter();
         writer.WriteSignalHeader(null, "/org/freedesktop", "org.freedesktop.DBus.ObjectManager", "InterfacesAdded", "oa{sa{sv}}");
         writer.WriteObjectPath(path);
-        NetworkService.WriteSettings(ref writer, interfaces);
+        WriteInterfaces(ref writer, interfaces);
         Send(ref writer);
     }
 
@@ -237,6 +239,49 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
     {
         _connection.TrySendMessage(writer.CreateMessage());
         writer.Dispose();
+    }
+
+    // The service has its own: the shell's tests, which use this too, do not
+    // see it.
+    static Interfaces ReadInterfaces(ref Reader reader)
+    {
+        var interfaces = new Interfaces();
+        var end = reader.ReadDictionaryStart();
+        while (reader.HasNext(end))
+        {
+            var name = reader.ReadString();
+            interfaces[name] = reader.ReadDictionaryOfStringToVariantValue();
+        }
+        return interfaces;
+    }
+
+    static void WriteInterfaces(ref MessageWriter writer, Interfaces interfaces)
+    {
+        var start = writer.WriteDictionaryStart();
+        foreach (var (name, values) in interfaces)
+        {
+            writer.WriteDictionaryEntryStart();
+            writer.WriteString(name);
+            var inner = writer.WriteDictionaryStart();
+            foreach (var (key, value) in values)
+            {
+                writer.WriteDictionaryEntryStart();
+                writer.WriteString(key);
+                if (value is not { Type: VariantValueType.Array, ItemType: VariantValueType.Dictionary })
+                {
+                    writer.WriteVariant(value);
+                    continue;
+                }
+                // The library aligns these wrongly.
+                writer.WriteSignature("aa{sv}"u8);
+                var list = writer.WriteArrayStart(DBusType.Array);
+                for (var i = 0; i < value.Count; i++)
+                    writer.WriteDictionary(value.GetItem(i).GetDictionary<string, VariantValue>());
+                writer.WriteArrayEnd(list);
+            }
+            writer.WriteDictionaryEnd(inner);
+        }
+        writer.WriteDictionaryEnd(start);
     }
 
     // ---- Connecting ----
@@ -357,7 +402,7 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
                         {
                             writer.WriteDictionaryEntryStart();
                             writer.WriteObjectPath(name);
-                            NetworkService.WriteSettings(ref writer, interfaces);
+                            WriteInterfaces(ref writer, interfaces);
                         }
                         writer.WriteDictionaryEnd(start);
                         context.Reply(writer.CreateMessage());
@@ -381,14 +426,14 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
                         // Without the secrets, as NetworkManager does.
                         var shown = known.ToDictionary(s => s.Key, s => s.Value.Where(v => v.Key != "psk").ToDictionary());
                         var writer = context.CreateReplyWriter("a{sa{sv}}");
-                        NetworkService.WriteSettings(ref writer, shown);
+                        WriteInterfaces(ref writer, shown);
                         context.Reply(writer.CreateMessage());
                         writer.Dispose();
                         break;
                     }
                 case "Update2" when _saved.TryGetValue(path, out var old):
                     {
-                        var settings = Signal.ReadInterfaces(ref reader);
+                        var settings = ReadInterfaces(ref reader);
                         // Secrets that are left out stay.
                         if (settings.TryGetValue(Security, out var security) && !security.ContainsKey("psk") && old[Security].TryGetValue("psk", out var kept))
                             security["psk"] = kept;
@@ -408,7 +453,7 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
                     break;
                 case "AddAndActivateConnection2":
                     {
-                        var settings = Signal.ReadInterfaces(ref reader);
+                        var settings = ReadInterfaces(ref reader);
                         reader.ReadObjectPathAsString();
                         var saved = Save(settings);
                         var active = Connect(saved, reader.ReadObjectPathAsString());
@@ -436,6 +481,15 @@ sealed class NetworkManagerStandIn : IPathMethodHandler
                     End(Wifi, null);
                     Reply(context);
                     break;
+                case "CheckConnectivity" when Checked is { } found:
+                    {
+                        Change(Root, Name, "Connectivity", found);
+                        var writer = context.CreateReplyWriter("u");
+                        writer.WriteUInt32(found);
+                        context.Reply(writer.CreateMessage());
+                        writer.Dispose();
+                        break;
+                    }
                 case "RequestScan":
                     Reply(context);
                     break;
