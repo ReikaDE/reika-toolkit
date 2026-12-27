@@ -114,7 +114,7 @@ sealed class NetworkObjects
 
     /// <summary>
     /// A network's name for people: UTF-8 as nearly all are, or byte by
-    /// byte; without characters that would break the text around it.
+    /// byte; cleaned (<see cref="Names.Clean"/>).
     /// </summary>
     public static string Show(byte[] ssid)
     {
@@ -127,17 +127,7 @@ sealed class NetworkObjects
         {
             text = Encoding.Latin1.GetString(ssid);
         }
-        var shown = new StringBuilder(text.Length);
-        foreach (var rune in text.EnumerateRunes())
-        {
-            // Format characters can turn the direction of the text after them.
-            if (Rune.IsControl(rune) || Rune.GetUnicodeCategory(rune) is System.Globalization.UnicodeCategory.Format
-                or System.Globalization.UnicodeCategory.LineSeparator or System.Globalization.UnicodeCategory.ParagraphSeparator)
-                shown.Append('\uFFFD');
-            else
-                shown.Append(rune.ToString());
-        }
-        return shown.ToString();
+        return Names.Clean(text);
     }
 
     /// <summary>The access points of the adapter, each with its network.</summary>

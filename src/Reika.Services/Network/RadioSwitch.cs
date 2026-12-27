@@ -78,6 +78,14 @@ public sealed class RadioSwitch : IDisposable
     /// <summary>Every radio is off; read on the context.</summary>
     public bool Airplane => _radios.Count > 0 && _radios.Values.All(r => r.Off || r.Held);
 
+    /// <summary>The computer has radios of a kind; read on the context.</summary>
+    /// <param name="kind">Which.</param>
+    public bool Has(RadioKind kind) => _radios.Values.Any(r => r.Kind == kind);
+
+    /// <summary>All radios of a kind are off by a switch on the computer, which no program can change; read on the context.</summary>
+    /// <param name="kind">Which.</param>
+    public bool IsHeld(RadioKind kind) => Has(kind) && _radios.Values.Where(r => r.Kind == kind).All(r => r.Held);
+
     /// <summary>
     /// What was on before airplane mode, and is turned on after it. A
     /// program that wants to know after its next start saves it. Empty: all.
@@ -86,6 +94,9 @@ public sealed class RadioSwitch : IDisposable
 
     /// <summary>Something changed.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>The radios of one kind came, went, or were switched.</summary>
+    public event EventHandler<RadioKind>? KindChanged;
 
     /// <summary>What happened, in English, for logs.</summary>
     public event EventHandler<string>? Diagnostic;
@@ -134,12 +145,15 @@ public sealed class RadioSwitch : IDisposable
     void Heard(uint index, RadioKind kind, byte what, bool off, bool held)
     {
         var before = (Available, Airplane);
+        var known = _radios.TryGetValue(index, out var old);
         if (what == Delete)
             _radios.Remove(index);
         else if (what is Add or Change)
             _radios[index] = (kind, off, held);
         if (before != (Available, Airplane))
             Changed?.Invoke(this, EventArgs.Empty);
+        if (known != _radios.TryGetValue(index, out var now) || old != now)
+            KindChanged?.Invoke(this, known ? old.Kind : kind);
     }
 
     /// <summary>
@@ -163,6 +177,30 @@ public sealed class RadioSwitch : IDisposable
             else
                 foreach (var kind in Before)
                     Send(stream, (byte)kind, off: false);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Report($"cannot switch the radios: {e.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Turns all radios of one kind on or off; systemd keeps that for the
+    /// next start. Call it on the context. False when it cannot, also
+    /// without such a radio.
+    /// </summary>
+    /// <param name="kind">Which.</param>
+    /// <param name="on">On.</param>
+    public bool Set(RadioKind kind, bool on)
+    {
+        if (!Has(kind))
+            return false;
+        try
+        {
+            using var stream = _write();
+            Send(stream, (byte)kind, off: !on);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
