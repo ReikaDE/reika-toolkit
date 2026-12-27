@@ -6,9 +6,10 @@ namespace Reika.UI.Controls;
 /// <summary>
 /// Reika's functional line glyphs: the ones a control cannot work without
 /// (window controls, arrows, search, check, the power actions, status
-/// signs). On a 24-unit grid, drawn with a 1.5-unit stroke, square caps,
-/// and mitred joins. Program, category, and device glyphs are not here:
-/// they come with Reika's icon set, under its own license.
+/// signs, the devices applets list). On a 24-unit grid, drawn with a
+/// 1.5-unit stroke, square caps, and mitred joins. Program and category
+/// glyphs are not here: they come with Reika's icon set, under its own
+/// license.
 /// </summary>
 public static class IconGlyphs
 {
@@ -62,6 +63,15 @@ public static class IconGlyphs
         ["wifi-off"] = ("M2 9a15 15 0 0 1 7-4M14 4.6a15 15 0 0 1 8 4.4M5 12.5a10 10 0 0 1 5-2.7M11 19h2v2h-2z M4 3l16 18", null),
         ["wired"] = ("M4 5h16v11h-4v3H8v-3H4z M8 5v4M12 5v4M16 5v4", null),
         ["airplane"] = ("M12 2.5L10.5 5v5L3 14.5v2l7.5-2V18L8 20v1.5l4-1 4 1V20l-2.5-2v-3.5l7.5 2v-2L13.5 10V5z", null),
+        // Bluetooth, and its devices.
+        ["bluetooth"] = ("M6.5 7.5l10 9-4.5 4.5V3l4.5 4.5-10 9", null),
+        ["bluetooth-off"] = ("M12 3v6.5M12 14.5V21l4.5-4.5-2.2-2 M12 3l4.5 4.5-2.2 2 M6.5 7.5l3.5 3.2M6.5 16.5l3.5-3.2 M4 4l16 16", null),
+        ["screens"] = ("M2 5h11v8H2zM15 8h7v10h-7z M5 17h5M7.5 13v4", null),
+        ["mouse"] = ("M6 9a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0z M12 5v4", null),
+        ["headphones"] = ("M4 15v-3a8 8 0 0 1 16 0v3 M3 14h4v7H3zM17 14h4v7h-4z", null),
+        ["speaker"] = ("M6 2h12v20H6z M8.5 14.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0z M12 6.5h.01", null),
+        ["phone"] = ("M7 2h10v20H7z M11 18h2", null),
+        ["gamepad"] = ("M7 7h10a5 5 0 0 1 5 5v4a2.5 2.5 0 0 1-4.6 1.4L16 15H8l-1.4 2.4A2.5 2.5 0 0 1 2 16v-4a5 5 0 0 1 5-5z M8 9.5v3M6.5 11h3 M16 11h.01", null),
         ["tracks"] = ("M9 17.5V5l11-2v12.5 M4 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z M15 15.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z", null),
     };
 

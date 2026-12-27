@@ -478,6 +478,7 @@ public sealed class BluetoothService : IAsyncDisposable
     /// <summary>
     /// Looks for devices for half a minute; what it finds arrives as
     /// changes, and stays until the next search or <see cref="EndSearchAsync"/>.
+    /// False while a device is being paired or connected.
     /// </summary>
     public Task<bool> SearchAsync() => Here(async () =>
     {
@@ -485,6 +486,9 @@ public sealed class BluetoothService : IAsyncDisposable
             return false;
         if (_searching)
             return true;
+        // It would get in the way of a device that is being connected.
+        if (_work.Count > 0)
+            return false;
         _found.Clear();
         _seen.Clear();
         _unnamed.Clear();

@@ -241,6 +241,9 @@ public sealed class BluetoothServiceTests : IAsyncLifetime
         // The codes do not match.
         var pairing = bluetooth.PairAsync(phone);
         var request = (await UntilAsync(s => s.Request is not null, "the question")).Request!;
+        // A search would get in the way.
+        Assert.False(await bluetooth.SearchAsync());
+        Assert.False(bluetooth.State.Searching);
         Assert.Equal(new PairingRequest(phone, "Phone", BluetoothDeviceKind.Phone, PairingStep.CompareCode, "000042", 0, false), request);
         Assert.Equal(BluetoothWork.Pairing, Named(bluetooth.State, "Phone").Work);
         // Linked for the pairing is not connected yet.
