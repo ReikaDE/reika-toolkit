@@ -29,6 +29,8 @@ sealed class WindowWatcher : WaylandLoop
     uint _shellVersion;
     long _nextId = 1;
     string? _primary;
+    ReikaShellSwitcherV1? _switcher;
+    bool _switcherWanted;
 
     WindowWatcher(WlDisplay display) : base(display, "Reika windows")
     {
@@ -39,6 +41,9 @@ sealed class WindowWatcher : WaylandLoop
 
     /// <summary>Raised on the connection's thread when the launcher is asked for on an output.</summary>
     public event Action<string>? Launcher;
+
+    /// <summary>Raised on the connection's thread with each state of the window switcher; null when it is over.</summary>
+    public event Action<ShellSwitch?>? Switcher;
 
     /// <summary>Connects to the compositor the program uses (<c>WAYLAND_DISPLAY</c>), or a named one.</summary>
     public static WindowWatcher Connect(string? display = null) => new(ConnectDisplay(display));
@@ -97,6 +102,24 @@ sealed class WindowWatcher : WaylandLoop
             w.Extras?.MoveToDesktop((uint)number);
     });
 
+    public void ShowSwitcher() => Post(() =>
+    {
+        _switcherWanted = true;
+        BindSwitcher();
+    });
+
+    public void Select(uint serial, string window) => Post(() => _switcher?.Select(serial, window));
+
+    public void Choose(uint serial, string window) => Post(() => _switcher?.Choose(serial, window));
+
+    public void Cancel(uint serial) => Post(() => _switcher?.Cancel(serial));
+
+    void BindSwitcher()
+    {
+        if (_switcherWanted && _switcher is null && _shell is not null && _shellVersion >= 4)
+            _switcher = _shell.GetSwitcher(new SwitcherListener(this));
+    }
+
     void With(long id, Action<Window> request) => Post(() =>
     {
         if (_windows.TryGetValue(id, out var w) && !w.Closed)
@@ -120,11 +143,13 @@ sealed class WindowWatcher : WaylandLoop
                 break;
             case "reika_shell_manager_v1" when _shell is null:
                 // Version 2: move_to_desktop. Version 3: identifier.
-                _shellVersion = Math.Min(version, 3);
+                // Version 4: the window switcher.
+                _shellVersion = Math.Min(version, 4);
                 _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
                     w.Extras ??= _shell.GetWindow(w.Handle, new ExtrasListener(w));
+                BindSwitcher();
                 break;
             case "ext_workspace_manager_v1" when _workspaces is null:
                 _workspaces = ExtWorkspaceManagerV1.Bind(registry, name, 1, new WorkspacesListener(this));
@@ -152,6 +177,7 @@ sealed class WindowWatcher : WaylandLoop
         foreach (var o in _outputs.Values)
             o.Proxy.Dispose();
         _list?.Dispose();
+        _switcher?.Dispose();
         _shell?.Dispose();
         _workspaces?.Dispose();
         _seat?.Dispose();
@@ -325,6 +351,21 @@ sealed class WindowWatcher : WaylandLoop
             w._primary = output;
             w.Publish();
         }
+    }
+
+    sealed class SwitcherListener(WindowWatcher w) : ReikaShellSwitcherV1.Listener
+    {
+        readonly List<string> _windows = [];
+
+        protected override void Window(ReikaShellSwitcherV1 eventSender, string identifier) => _windows.Add(identifier);
+
+        protected override void Show(ReikaShellSwitcherV1 eventSender, uint serial, string output, string selected)
+        {
+            w.Switcher?.Invoke(new ShellSwitch(serial, output, [.. _windows], selected));
+            _windows.Clear();
+        }
+
+        protected override void Hide(ReikaShellSwitcherV1 eventSender, uint serial) => w.Switcher?.Invoke(null);
     }
 
     sealed class Desk

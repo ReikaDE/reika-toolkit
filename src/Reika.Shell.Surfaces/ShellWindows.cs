@@ -7,7 +7,7 @@ namespace Reika.Shell.Surfaces;
 
 /// <summary>
 /// Every program's windows, the virtual desktops, the primary screen, and
-/// the compositor's requests for the launcher, kept current from a
+/// the compositor's requests for the launcher and the window switcher, kept current from a
 /// connection of the shell's own. Only a program in the <c>windows</c>
 /// privilege group sees the window list and the shell protocol; others get
 /// empty lists. Everything here is used on the UI thread, and the events are
@@ -65,6 +65,15 @@ public static class ShellWindows
     /// <summary>Raised when the compositor asks for the launcher, with the output it should open on.</summary>
     public static event EventHandler<string>? LauncherRequested;
 
+    /// <summary>
+    /// The window switcher while it is open; null otherwise, and always
+    /// without <see cref="ShowSwitcher"/>.
+    /// </summary>
+    public static ShellSwitch? Switcher { get; private set; }
+
+    /// <summary>Raised after <see cref="Switcher"/> changed.</summary>
+    public static event EventHandler? SwitcherChanged;
+
     /// <summary>Raised when the connection ended (the compositor went away).</summary>
     public static event EventHandler? Lost;
 
@@ -81,6 +90,7 @@ public static class ShellWindows
         var watcher = WindowWatcher.Connect();
         watcher.Changed += s => Dispatcher.UIThread.Post(() => Update(s));
         watcher.Launcher += output => Dispatcher.UIThread.Post(() => LauncherRequested?.Invoke(null, output));
+        watcher.Switcher += s => Dispatcher.UIThread.Post(() => SetSwitcher(s));
         watcher.Lost += () => Dispatcher.UIThread.Post(() => Lost?.Invoke(null, EventArgs.Empty));
         _watcher = watcher;
         watcher.Start();
@@ -120,6 +130,31 @@ public static class ShellWindows
     /// <summary>Moves a window to the desktop with this number, from 1 (see <see cref="ShellDesktop.Number"/>).</summary>
     public static void MoveToDesktop(ShellToplevel window, int number) => _watcher?.MoveToDesktop(window.Id, number);
 
+    /// <summary>
+    /// Makes this program the one that shows the window switcher, from now
+    /// on. Nothing happens with a compositor that has no
+    /// <c>reika_shell_v1</c> version 4: it shows the windows themselves.
+    /// </summary>
+    public static void ShowSwitcher() => _watcher?.ShowSwitcher();
+
+    /// <summary>Selects a window in the switcher, as pointing at it does.</summary>
+    public static void Select(ShellSwitch switcher, string window) =>
+        _watcher?.Select((switcher ?? throw new ArgumentNullException(nameof(switcher))).Serial, window);
+
+    /// <summary>Switches to a window of the switcher, as a click on it does.</summary>
+    public static void Choose(ShellSwitch switcher, string window) =>
+        _watcher?.Choose((switcher ?? throw new ArgumentNullException(nameof(switcher))).Serial, window);
+
+    /// <summary>Ends the switcher without switching.</summary>
+    public static void Cancel(ShellSwitch switcher) =>
+        _watcher?.Cancel((switcher ?? throw new ArgumentNullException(nameof(switcher))).Serial);
+
+    static void SetSwitcher(ShellSwitch? switcher)
+    {
+        Switcher = switcher;
+        SwitcherChanged?.Invoke(null, EventArgs.Empty);
+    }
+
     /// <summary>Shows a desktop.</summary>
     public static void ActivateDesktop(ShellDesktop desktop) => _watcher?.ActivateDesktop(desktop.Id);
 
@@ -154,6 +189,8 @@ public static class ShellWindows
         DesktopsChanged = null;
         PrimaryOutputChanged = null;
         LauncherRequested = null;
+        Switcher = null;
+        SwitcherChanged = null;
         Lost = null;
     }
 }
