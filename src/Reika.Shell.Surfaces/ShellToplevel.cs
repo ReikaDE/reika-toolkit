@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 ReikaDE contributors
 // SPDX-License-Identifier: MIT
 
+using Avalonia;
+
 namespace Reika.Shell.Surfaces;
 
 /// <summary>A window's states, as the window list has them.</summary>
@@ -19,6 +21,12 @@ public enum ShellWindowStates
     Fullscreen = 8,
 }
 
+/// <summary>Where a window is on a screen.</summary>
+/// <param name="Output">The screen that has the window's middle, by its output's name.</param>
+/// <param name="Frame">The window's frame, from the screen's top left corner; parts of it can be outside.</param>
+/// <param name="Screen">The screen's size.</param>
+public sealed record ShellPlace(string Output, Rect Frame, Size Screen);
+
 /// <summary>
 /// A window of any program, as the window list
 /// (<c>zwlr_foreign_toplevel_management_v1</c>) and its Reika extras
@@ -35,6 +43,11 @@ public enum ShellWindowStates
 /// <param name="Desktop">Its desktop, from 1; 0 when unknown (no extras).</param>
 /// <param name="Icon">An icon theme name it chose, or empty: then its desktop entry's icon.</param>
 /// <param name="Identifier">Its name on every connection, for a <see cref="WindowPreview"/>; empty when unknown.</param>
+/// <param name="Place">
+/// Where it is, or will show again; null when unknown. A minimized window
+/// has its last one. It does not count for equality: a window that only
+/// moved is the same, and <see cref="ShellWindows.PlacesChanged"/> tells of it.
+/// </param>
 public sealed record ShellToplevel(
     long Id,
     string Title,
@@ -45,7 +58,8 @@ public sealed record ShellToplevel(
     bool Attention,
     int Desktop,
     string Icon,
-    string Identifier = "")
+    string Identifier = "",
+    ShellPlace? Place = null)
 {
     /// <summary>Whether it is the active window.</summary>
     public bool IsActive => States.HasFlag(ShellWindowStates.Activated);

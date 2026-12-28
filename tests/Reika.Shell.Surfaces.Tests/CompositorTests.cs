@@ -215,6 +215,10 @@ public sealed class CompositorTests
                 wait 6000
                 move 900 100
                 key meta
+                wait 500
+                key meta down
+                key 17
+                key meta up
                 wait 60000
                 """);
         using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--windows-act"]));
@@ -230,8 +234,12 @@ public sealed class CompositorTests
         await lines.WaitFor(l => l == "act: restored");
         await lines.WaitFor(l => l == "act: moved to desktop 3");
         await lines.WaitFor(l => l == "act: moved back");
+        await lines.WaitFor(l => l == "act: added a desktop");
+        await lines.WaitFor(l => l == "act: removed it");
+        Assert.Contains(lines.All, l => l.StartsWith("place: 1 ", StringComparison.Ordinal) && l.Contains(" on HEADLESS-1 640, 480", StringComparison.Ordinal));
         // A tap of Meta with the pointer on the second screen.
         await lines.WaitFor(l => l == "launcher: HEADLESS-2");
+        await lines.WaitFor(l => l == "overview: HEADLESS-2");
     }
 
     [Fact]

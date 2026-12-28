@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Buffers.Binary;
+using Avalonia;
 using NWayland;
 using NWayland.Protocols.ExtWorkspaceV1;
 using NWayland.Protocols.Wayland;
@@ -26,6 +27,7 @@ sealed class WindowWatcher : WaylandLoop
     ZwlrForeignToplevelManagerV1? _list;
     ReikaShellManagerV1? _shell;
     ExtWorkspaceManagerV1? _workspaces;
+    ExtWorkspaceGroupHandleV1? _group;
     uint _shellVersion;
     long _nextId = 1;
     string? _primary;
@@ -41,6 +43,9 @@ sealed class WindowWatcher : WaylandLoop
 
     /// <summary>Raised on the connection's thread when the launcher is asked for on an output.</summary>
     public event Action<string>? Launcher;
+
+    /// <summary>Raised on the connection's thread when the overview is asked for on an output.</summary>
+    public event Action<string>? Overview;
 
     /// <summary>Raised on the connection's thread with each state of the window switcher; null when it is over.</summary>
     public event Action<ShellSwitch?>? Switcher;
@@ -96,6 +101,23 @@ sealed class WindowWatcher : WaylandLoop
         _workspaces.Commit();
     });
 
+    public void AddDesktop() => Post(() =>
+    {
+        if (_workspaces is null || _group is null)
+            return;
+        // No name: the compositor knows it by its number.
+        _group.CreateWorkspace("");
+        _workspaces.Commit();
+    });
+
+    public void RemoveDesktop(string id) => Post(() =>
+    {
+        if (_workspaces is null || _desks.Find(d => d.Id == id) is not { } desk)
+            return;
+        desk.Handle.Remove();
+        _workspaces.Commit();
+    });
+
     public void MoveToDesktop(long id, int number) => With(id, w =>
     {
         if (_shellVersion >= 2 && number >= 1)
@@ -143,8 +165,9 @@ sealed class WindowWatcher : WaylandLoop
                 break;
             case "reika_shell_manager_v1" when _shell is null:
                 // Version 2: move_to_desktop. Version 3: identifier.
-                // Version 4: the window switcher.
-                _shellVersion = Math.Min(version, 4);
+                // Version 4: the window switcher. Version 5: the overview,
+                // and windows' places.
+                _shellVersion = Math.Min(version, 5);
                 _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
@@ -174,6 +197,7 @@ sealed class WindowWatcher : WaylandLoop
         }
         foreach (var d in _desks)
             d.Handle.Dispose();
+        _group?.Dispose();
         foreach (var o in _outputs.Values)
             o.Proxy.Dispose();
         _list?.Dispose();
@@ -239,13 +263,14 @@ sealed class WindowWatcher : WaylandLoop
         public int Desktop { get; set; }
         public string Icon { get; set; } = "";
         public string Identifier { get; set; } = "";
+        public ShellPlace? Place { get; set; }
         /// <summary>The first <c>done</c> came: complete.</summary>
         public bool Seen { get; set; }
         public bool Closed { get; set; }
         public Func<WlOutput?, string?> Names { get; set; } = _ => null;
 
         public ShellToplevel Snapshot() => new(Id, Title, AppId, States,
-            Outputs.Select(Names).OfType<string>().ToList(), Parent?.Id, Attention, Desktop, Icon, Identifier);
+            Outputs.Select(Names).OfType<string>().ToList(), Parent?.Id, Attention, Desktop, Icon, Identifier, Place);
     }
 
     sealed class ListListener(WindowWatcher w) : ZwlrForeignToplevelManagerV1.Listener
@@ -340,11 +365,17 @@ sealed class WindowWatcher : WaylandLoop
         protected override void Icon(ReikaShellWindowV1 eventSender, string name) => window.Icon = name;
 
         protected override void Identifier(ReikaShellWindowV1 eventSender, string identifier) => window.Identifier = identifier;
+
+        protected override void Place(ReikaShellWindowV1 eventSender, string output, int x, int y, int width, int height,
+            int outputWidth, int outputHeight)
+            => window.Place = new ShellPlace(output, new Rect(x, y, width, height), new Size(outputWidth, outputHeight));
     }
 
     sealed class ShellListener(WindowWatcher w) : ReikaShellManagerV1.Listener
     {
         protected override void Launcher(ReikaShellManagerV1 eventSender, string output) => w.Launcher?.Invoke(output);
+
+        protected override void Overview(ReikaShellManagerV1 eventSender, string output) => w.Overview?.Invoke(output);
 
         protected override void PrimaryOutput(ReikaShellManagerV1 eventSender, string output)
         {
@@ -383,8 +414,8 @@ sealed class WindowWatcher : WaylandLoop
     {
         protected override void WorkspaceGroup(ExtWorkspaceManagerV1 eventSender,
             NewId<ExtWorkspaceGroupHandleV1, ExtWorkspaceGroupHandleV1.Listener> workspaceGroup)
-            // One group spans every output; nothing in it is needed.
-            => workspaceGroup.GetAndConsume(new GroupListener());
+            // One group spans every output. New desktops are asked for there.
+            => w._group = workspaceGroup.GetAndConsume(new GroupListener(w));
 
         protected override void Workspace(ExtWorkspaceManagerV1 eventSender,
             NewId<ExtWorkspaceHandleV1, ExtWorkspaceHandleV1.Listener> workspace)
@@ -408,9 +439,14 @@ sealed class WindowWatcher : WaylandLoop
         }
     }
 
-    sealed class GroupListener : ExtWorkspaceGroupHandleV1.Listener
+    sealed class GroupListener(WindowWatcher w) : ExtWorkspaceGroupHandleV1.Listener
     {
-        protected override void Removed(ExtWorkspaceGroupHandleV1 eventSender) => eventSender.Destroy();
+        protected override void Removed(ExtWorkspaceGroupHandleV1 eventSender)
+        {
+            if (w._group == eventSender)
+                w._group = null;
+            eventSender.Destroy();
+        }
     }
 
     sealed class DeskListener(WindowWatcher w, Desk desk) : ExtWorkspaceHandleV1.Listener

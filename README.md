@@ -12,7 +12,7 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 | `src/Reika.Config` | Layered TOML settings, read as `reika-comp` reads them; atomic writes; change notification |
 | `src/Reika.Localization` | Fluent catalogs, live language switching, `{l:Tr}`, and the pseudo-locale `qps-ploc` |
 | `src/Reika.Localization.Generator` | The typed `Strings` class from each project's catalogs, and the RKL analyzers |
-| `src/Reika.Shell.Surfaces` | Shell surfaces (panels, launchers, notifications) as windows, one per output by name and following hot-plug (`PerOutput`), live window previews (`WindowPreview`), the windows and the window switcher (`ShellWindows`), and the session lock (`ShellLock`) |
+| `src/Reika.Shell.Surfaces` | Shell surfaces (panels, launchers, notifications) as windows, one per output by name and following hot-plug (`PerOutput`), live window previews (`WindowPreview`), the windows, the desktops, and the window switcher (`ShellWindows`), and the session lock (`ShellLock`) |
 | `src/Reika.Services` | Desktop services over D-Bus, without UI. The tray host (`TrayHost`): StatusNotifierItems and their menus, with time limits on every call, so a program that hangs or answers garbage is a state, not a stuck panel. Networks (`NetworkService`, through NetworkManager), airplane mode (`RadioSwitch`), `Tailscale`, Bluetooth with pairing (`BluetoothService`, through BlueZ), and the time zone and network time (`TimeService`, through systemd) |
 | `samples/Reika.Gallery` | The gallery: every control of the toolkit, a panel on each output (`--panel`) with the tray (`--tray`, `--tray-bus ADDRESS`), and a lock (`--lock`) (not packaged) |
 | `tests/*` | Unit tests, and tests against `reika-comp` headless |

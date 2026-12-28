@@ -53,8 +53,14 @@ public static class ShellWindows
         }
     }
 
-    /// <summary>Raised after <see cref="Windows"/> changed.</summary>
+    /// <summary>
+    /// Raised after <see cref="Windows"/> changed, but not when windows
+    /// only moved (<see cref="PlacesChanged"/>).
+    /// </summary>
     public static event EventHandler? WindowsChanged;
+
+    /// <summary>Raised after the <see cref="ShellToplevel.Place"/> of a window changed.</summary>
+    public static event EventHandler? PlacesChanged;
 
     /// <summary>Raised after <see cref="Desktops"/> changed.</summary>
     public static event EventHandler? DesktopsChanged;
@@ -64,6 +70,12 @@ public static class ShellWindows
 
     /// <summary>Raised when the compositor asks for the launcher, with the output it should open on.</summary>
     public static event EventHandler<string>? LauncherRequested;
+
+    /// <summary>
+    /// Raised when the compositor asks for the overview of the desktops and
+    /// their windows, with the output it should open on.
+    /// </summary>
+    public static event EventHandler<string>? OverviewRequested;
 
     /// <summary>
     /// The window switcher while it is open; null otherwise, and always
@@ -90,6 +102,7 @@ public static class ShellWindows
         var watcher = WindowWatcher.Connect();
         watcher.Changed += s => Dispatcher.UIThread.Post(() => Update(s));
         watcher.Launcher += output => Dispatcher.UIThread.Post(() => LauncherRequested?.Invoke(null, output));
+        watcher.Overview += output => Dispatcher.UIThread.Post(() => OverviewRequested?.Invoke(null, output));
         watcher.Switcher += s => Dispatcher.UIThread.Post(() => SetSwitcher(s));
         watcher.Lost += () => Dispatcher.UIThread.Post(() => Lost?.Invoke(null, EventArgs.Empty));
         _watcher = watcher;
@@ -158,6 +171,13 @@ public static class ShellWindows
     /// <summary>Shows a desktop.</summary>
     public static void ActivateDesktop(ShellDesktop desktop) => _watcher?.ActivateDesktop(desktop.Id);
 
+    /// <summary>Adds a desktop at the end. The compositor has at most six, and ignores one more.</summary>
+    public static void AddDesktop() => _watcher?.AddDesktop();
+
+    /// <summary>Removes a desktop. The compositor keeps one that has windows, and the last one.</summary>
+    public static void RemoveDesktop(ShellDesktop desktop) =>
+        _watcher?.RemoveDesktop((desktop ?? throw new ArgumentNullException(nameof(desktop))).Id);
+
     static void Update(WindowWatcher.Snapshot next)
     {
         var before = _current;
@@ -165,6 +185,8 @@ public static class ShellWindows
         _known?.TrySetResult();
         if (!before.Windows.SequenceEqual(next.Windows))
             WindowsChanged?.Invoke(null, EventArgs.Empty);
+        if (!before.Windows.Select(w => (w.Id, w.Place)).SequenceEqual(next.Windows.Select(w => (w.Id, w.Place))))
+            PlacesChanged?.Invoke(null, EventArgs.Empty);
         if (!before.Desktops.SequenceEqual(next.Desktops))
             DesktopsChanged?.Invoke(null, EventArgs.Empty);
         if (before.PrimaryOutput != next.PrimaryOutput)
@@ -189,6 +211,8 @@ public static class ShellWindows
         DesktopsChanged = null;
         PrimaryOutputChanged = null;
         LauncherRequested = null;
+        OverviewRequested = null;
+        PlacesChanged = null;
         Switcher = null;
         SwitcherChanged = null;
         Lost = null;

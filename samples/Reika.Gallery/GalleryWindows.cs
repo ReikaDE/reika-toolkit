@@ -8,15 +8,15 @@ namespace Reika.Gallery;
 
 /// <summary>
 /// <c>--windows</c>: prints every program's windows, the desktops, the
-/// primary screen, and launcher requests as they change, each window with
+/// primary screen, and requests for the launcher and the overview as they change, each window with
 /// its desktop entry. <c>--windows-act</c> then drives its own window
 /// through the list: desktop 2 and back, minimize, restore, and moving
-/// it to desktop 3 and back.
+/// it to desktop 3 and back; then adds a desktop and removes it.
 /// </summary>
 static class GalleryWindows
 {
     static Applications? _apps;
-    static int _step;
+    static int _step, _count;
 
     public static async Task StartAsync(bool act)
     {
@@ -35,6 +35,15 @@ static class GalleryWindows
         };
         ShellWindows.PrimaryOutputChanged += (_, _) => Console.WriteLine($"primary: {ShellWindows.PrimaryOutput}");
         ShellWindows.LauncherRequested += (_, output) => Console.WriteLine($"launcher: {output}");
+        ShellWindows.OverviewRequested += (_, output) => Console.WriteLine($"overview: {output}");
+        ShellWindows.PlacesChanged += (_, _) =>
+        {
+            foreach (var w in ShellWindows.Windows)
+            {
+                if (w.Place is { } place)
+                    Console.WriteLine(FormattableString.Invariant($"place: {w.Id} {place.Frame} on {place.Output} {place.Screen}"));
+            }
+        };
         ShellWindows.Lost += (_, _) => Console.WriteLine("windows: lost");
         await ShellWindows.WhenKnownAsync();
         Console.WriteLine($"windows: known, list {ShellWindows.HasWindowList}, shell {ShellWindows.HasShell}, desktops {ShellWindows.HasDesktops}");
@@ -86,6 +95,17 @@ static class GalleryWindows
             case 6 when own.Desktop == 1:
                 _step++;
                 Console.WriteLine("act: moved back");
+                _count = ShellWindows.Desktops.Count;
+                ShellWindows.AddDesktop();
+                break;
+            case 7 when ShellWindows.Desktops.Count == _count + 1:
+                _step++;
+                Console.WriteLine("act: added a desktop");
+                ShellWindows.RemoveDesktop(ShellWindows.Desktops[^1]);
+                break;
+            case 8 when ShellWindows.Desktops.Count == _count:
+                _step++;
+                Console.WriteLine("act: removed it");
                 break;
         }
     }
