@@ -7,8 +7,8 @@ namespace Reika.Shell.Surfaces;
 
 /// <summary>
 /// Every program's windows, the virtual desktops, the primary screen, and
-/// the compositor's requests for the launcher and the window switcher, kept current from a
-/// connection of the shell's own. Only a program in the <c>windows</c>
+/// the compositor's requests for the launcher, the window switcher, and the
+/// menu of snap layouts, kept current from a connection of the shell's own. Only a program in the <c>windows</c>
 /// privilege group sees the window list and the shell protocol; others get
 /// empty lists. Everything here is used on the UI thread, and the events are
 /// raised there.
@@ -86,6 +86,15 @@ public static class ShellWindows
     /// <summary>Raised after <see cref="Switcher"/> changed.</summary>
     public static event EventHandler? SwitcherChanged;
 
+    /// <summary>
+    /// The menu of snap layouts while it is open; null otherwise, and always
+    /// without <see cref="ShowSnapMenu"/>.
+    /// </summary>
+    public static ShellSnapMenu? SnapMenu { get; private set; }
+
+    /// <summary>Raised after <see cref="SnapMenu"/> changed.</summary>
+    public static event EventHandler? SnapMenuChanged;
+
     /// <summary>Raised when the connection ended (the compositor went away).</summary>
     public static event EventHandler? Lost;
 
@@ -104,6 +113,7 @@ public static class ShellWindows
         watcher.Launcher += output => Dispatcher.UIThread.Post(() => LauncherRequested?.Invoke(null, output));
         watcher.Overview += output => Dispatcher.UIThread.Post(() => OverviewRequested?.Invoke(null, output));
         watcher.Switcher += s => Dispatcher.UIThread.Post(() => SetSwitcher(s));
+        watcher.SnapMenu += m => Dispatcher.UIThread.Post(() => SetSnapMenu(m));
         watcher.Lost += () => Dispatcher.UIThread.Post(() => Lost?.Invoke(null, EventArgs.Empty));
         _watcher = watcher;
         watcher.Start();
@@ -168,6 +178,34 @@ public static class ShellWindows
         SwitcherChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Makes this program the one that shows the menu of snap layouts, from
+    /// now on. Nothing happens with a compositor that has no
+    /// <c>reika_shell_v1</c> version 6: it has no such menu.
+    /// </summary>
+    public static void ShowSnapMenu() => _watcher?.ShowSnapMenu();
+
+    /// <summary>Puts the menu's window into a zone, and closes the menu.</summary>
+    /// <exception cref="ArgumentException">The zone is empty or not within the area.</exception>
+    public static void Choose(ShellSnapMenu menu, ShellZone zone)
+    {
+        ArgumentNullException.ThrowIfNull(menu);
+        // The compositor would end the connection.
+        if (!zone.IsValid)
+            throw new ArgumentException("The zone is empty or not within the area.", nameof(zone));
+        _watcher?.Snap(menu.Serial, zone);
+    }
+
+    /// <summary>Closes the menu; the window stays as it is.</summary>
+    public static void Cancel(ShellSnapMenu menu) =>
+        _watcher?.CancelSnapMenu((menu ?? throw new ArgumentNullException(nameof(menu))).Serial);
+
+    static void SetSnapMenu(ShellSnapMenu? menu)
+    {
+        SnapMenu = menu;
+        SnapMenuChanged?.Invoke(null, EventArgs.Empty);
+    }
+
     /// <summary>Shows a desktop.</summary>
     public static void ActivateDesktop(ShellDesktop desktop) => _watcher?.ActivateDesktop(desktop.Id);
 
@@ -215,6 +253,8 @@ public static class ShellWindows
         PlacesChanged = null;
         Switcher = null;
         SwitcherChanged = null;
+        SnapMenu = null;
+        SnapMenuChanged = null;
         Lost = null;
     }
 }

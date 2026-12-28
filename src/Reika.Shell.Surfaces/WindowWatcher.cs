@@ -33,6 +33,8 @@ sealed class WindowWatcher : WaylandLoop
     string? _primary;
     ReikaShellSwitcherV1? _switcher;
     bool _switcherWanted;
+    ReikaShellSnapMenuV1? _snapMenu;
+    bool _snapMenuWanted;
 
     WindowWatcher(WlDisplay display) : base(display, "Reika windows")
     {
@@ -49,6 +51,9 @@ sealed class WindowWatcher : WaylandLoop
 
     /// <summary>Raised on the connection's thread with each state of the window switcher; null when it is over.</summary>
     public event Action<ShellSwitch?>? Switcher;
+
+    /// <summary>Raised on the connection's thread when the menu of snap layouts opens; with null when it is over.</summary>
+    public event Action<ShellSnapMenu?>? SnapMenu;
 
     /// <summary>Connects to the compositor the program uses (<c>WAYLAND_DISPLAY</c>), or a named one.</summary>
     public static WindowWatcher Connect(string? display = null) => new(ConnectDisplay(display));
@@ -142,6 +147,23 @@ sealed class WindowWatcher : WaylandLoop
             _switcher = _shell.GetSwitcher(new SwitcherListener(this));
     }
 
+    public void ShowSnapMenu() => Post(() =>
+    {
+        _snapMenuWanted = true;
+        BindSnapMenu();
+    });
+
+    public void Snap(uint serial, ShellZone zone) => Post(() =>
+        _snapMenu?.Choose(serial, (uint)zone.Left, (uint)zone.Top, (uint)zone.Right, (uint)zone.Bottom));
+
+    public void CancelSnapMenu(uint serial) => Post(() => _snapMenu?.Cancel(serial));
+
+    void BindSnapMenu()
+    {
+        if (_snapMenuWanted && _snapMenu is null && _shell is not null && _shellVersion >= 6)
+            _snapMenu = _shell.GetSnapMenu(new SnapMenuListener(this));
+    }
+
     void With(long id, Action<Window> request) => Post(() =>
     {
         if (_windows.TryGetValue(id, out var w) && !w.Closed)
@@ -166,13 +188,14 @@ sealed class WindowWatcher : WaylandLoop
             case "reika_shell_manager_v1" when _shell is null:
                 // Version 2: move_to_desktop. Version 3: identifier.
                 // Version 4: the window switcher. Version 5: the overview,
-                // and windows' places.
-                _shellVersion = Math.Min(version, 5);
+                // and windows' places. Version 6: the menu of snap layouts.
+                _shellVersion = Math.Min(version, 6);
                 _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
                     w.Extras ??= _shell.GetWindow(w.Handle, new ExtrasListener(w));
                 BindSwitcher();
+                BindSnapMenu();
                 break;
             case "ext_workspace_manager_v1" when _workspaces is null:
                 _workspaces = ExtWorkspaceManagerV1.Bind(registry, name, 1, new WorkspacesListener(this));
@@ -202,6 +225,7 @@ sealed class WindowWatcher : WaylandLoop
             o.Proxy.Dispose();
         _list?.Dispose();
         _switcher?.Dispose();
+        _snapMenu?.Dispose();
         _shell?.Dispose();
         _workspaces?.Dispose();
         _seat?.Dispose();
@@ -397,6 +421,16 @@ sealed class WindowWatcher : WaylandLoop
         }
 
         protected override void Hide(ReikaShellSwitcherV1 eventSender, uint serial) => w.Switcher?.Invoke(null);
+    }
+
+    sealed class SnapMenuListener(WindowWatcher w) : ReikaShellSnapMenuV1.Listener
+    {
+        protected override void Show(ReikaShellSnapMenuV1 eventSender, uint serial, ReikaShellSnapMenuV1.SourceEnum source,
+            string identifier, string output, int x, int y, int width, int height)
+            => w.SnapMenu?.Invoke(new ShellSnapMenu(serial, source == ReikaShellSnapMenuV1.SourceEnum.Key, identifier, output,
+                new Rect(x, y, width, height)));
+
+        protected override void Hide(ReikaShellSnapMenuV1 eventSender, uint serial) => w.SnapMenu?.Invoke(null);
     }
 
     sealed class Desk
