@@ -732,7 +732,7 @@ public sealed unsafe class AudioMixer : IDisposable
         }, null);
     }
 
-    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, what), null);
+    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, Names.WithoutAddresses(what)), null);
 
     /// <summary>Disconnects and stops libpulse's thread.</summary>
     public void Dispose()

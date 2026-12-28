@@ -1036,7 +1036,7 @@ public sealed class BluetoothService : IAsyncDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, what), null);
+    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, Names.WithoutAddresses(what)), null);
 
     /// <summary>Disconnects from the bus, which ends a search and refuses what is asked. Devices stay as they are.</summary>
     public ValueTask DisposeAsync()

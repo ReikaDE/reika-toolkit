@@ -461,7 +461,7 @@ public sealed class PowerService : IAsyncDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, what), null);
+    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, Names.WithoutAddresses(what)), null);
 
     /// <summary>Lets the inhibitor go and disconnects.</summary>
     public ValueTask DisposeAsync()

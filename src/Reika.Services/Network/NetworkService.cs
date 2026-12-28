@@ -767,7 +767,7 @@ public sealed class NetworkService : IAsyncDisposable
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, what), null);
+    void Report(string what) => _context.Post(_ => Diagnostic?.Invoke(this, Names.WithoutAddresses(what)), null);
 
     /// <summary>Disconnects from the bus. Networks stay as they are.</summary>
     public ValueTask DisposeAsync()

@@ -74,6 +74,28 @@ public sealed class PowerServiceTests : IAsyncLifetime
         return null!;
     }
 
+    /// <summary>A device can leave before it is read. The error names its path, which has a Bluetooth device's address.</summary>
+    [Fact]
+    public async Task ADeviceThatLeftIsLoggedWithoutItsAddress()
+    {
+        _ = new UPowerStandIn(StandIns);
+        await Own("org.freedesktop.UPower");
+        await StartAsync();
+        StandIns.EmitDeviceAdded("/org/freedesktop/UPower", "/org/freedesktop/UPower/devices/battery_hid_00o1ao7dodao71o13_battery_4");
+        var waited = Stopwatch.StartNew();
+        string? line = null;
+        while (line is null && waited.Elapsed < Patience)
+        {
+            await Task.Delay(20, Token);
+            lock (_log)
+                line = _log.Find(l => l.StartsWith("cannot read ", StringComparison.Ordinal) && l.Contains("battery_4", StringComparison.Ordinal));
+        }
+        Assert.NotNull(line);
+        Assert.Contains("battery_hid_(address)_battery_4", line, StringComparison.Ordinal);
+        lock (_log)
+            Assert.DoesNotContain(_log, l => l.Contains("1ao7d", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task NothingRunningLeavesEverythingEmpty()
     {
