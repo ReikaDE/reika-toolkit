@@ -34,6 +34,7 @@ public enum ShellWindowStates
 /// <param name="Attention">It asks for attention (the extras; false without them).</param>
 /// <param name="Desktop">Its desktop, from 1; 0 when unknown (no extras).</param>
 /// <param name="Icon">An icon theme name it chose, or empty: then its desktop entry's icon.</param>
+/// <param name="Identifier">Its name on every connection, for a <see cref="WindowPreview"/>; empty when unknown.</param>
 public sealed record ShellToplevel(
     long Id,
     string Title,
@@ -43,7 +44,8 @@ public sealed record ShellToplevel(
     long? Parent,
     bool Attention,
     int Desktop,
-    string Icon)
+    string Icon,
+    string Identifier = "")
 {
     /// <summary>Whether it is the active window.</summary>
     public bool IsActive => States.HasFlag(ShellWindowStates.Activated);
@@ -55,7 +57,8 @@ public sealed record ShellToplevel(
     public bool Equals(ShellToplevel? other)
         => other is not null && Id == other.Id && Title == other.Title && AppId == other.AppId
             && States == other.States && Outputs.SequenceEqual(other.Outputs) && Parent == other.Parent
-            && Attention == other.Attention && Desktop == other.Desktop && Icon == other.Icon;
+            && Attention == other.Attention && Desktop == other.Desktop && Icon == other.Icon
+            && Identifier == other.Identifier;
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(Id, Title, AppId, States, Desktop);

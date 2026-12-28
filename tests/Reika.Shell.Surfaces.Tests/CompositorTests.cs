@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: MIT
 
 using System.Diagnostics;
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Reika.UI.Tests;
+using SkiaSharp;
 
 namespace Reika.Shell.Surfaces.Tests;
 
@@ -240,6 +243,114 @@ public sealed class CompositorTests
         using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--windows"]));
         await lines.WaitFor(l => l.StartsWith("windows: known, ", StringComparison.Ordinal));
         Assert.Contains("windows: known, list False, shell False, desktops True", lines.All);
+    }
+
+    /// <summary>
+    /// The gallery's previews, by the compositor's own screenshots. Magenta
+    /// lies under each: any of it means that a preview is not where the
+    /// shell drew its place, also while it moves.
+    /// </summary>
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    public async Task PreviewsAreWhereTheShellDrawsTheirPlace(double scale)
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var gallery = new FileInfo(HeadlessCompositor.Gallery);
+        var path = gallery.ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? gallery.FullName;
+        var shots = Directory.CreateTempSubdirectory("reika-previews-").FullName;
+        try
+        {
+            string Shot(string name) => Path.Combine(shots, name + ".png");
+            var moving = Enumerable.Range(0, 12).Select(i => Shot($"moving{i}")).ToArray();
+            using var comp = await HeadlessCompositor.StartAsync(program!,
+                outputs: [string.Create(CultureInfo.InvariantCulture, $"{960 * scale}x{600 * scale}*{scale}")],
+                settings: $"""
+                    version = 1
+
+                    [privileged]
+                    "{path}" = ["windows"]
+                    """,
+                script: $"""
+                    wait-windows 2 20000
+                    wait 3000
+                    screenshot {Shot("rest")}
+                    wait 500
+                    click 350 100
+                    wait 1000
+                    screenshot {Shot("scrolled")}
+                    wait 500
+                    click 350 100
+                    wait 1000
+                    {string.Join("\nwait 130\n", moving.Select(m => "screenshot " + m))}
+                    wait 500
+                    click 390 5
+                    wait 1500
+                    screenshot {Shot("popup")}
+                    wait 500
+                    click 390 5
+                    wait 1500
+                    screenshot {Shot("minimized")}
+                    wait 500
+                    click 390 5
+                    wait 1500
+                    screenshot {Shot("closed")}
+                    wait 60000
+                    """);
+            using var lines = new Lines(comp.Start(HeadlessCompositor.Gallery, ["--previews"]));
+            await lines.WaitFor(l => l == "previews: size 360, 180");
+            await lines.WaitFor(l => l == "previews: step 5");
+            await lines.WaitFor(l => l == "previews: size none");
+            for (var i = 0; !File.Exists(Shot("closed")) && i < 100; i++)
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            await Task.Delay(300, TestContext.Current.CancellationToken);
+
+            // The panel is 400 x 120: count the colors in it, in logical pixels.
+            (double Red, double Lime, double Magenta) In(string file, int width = 400, int height = 120)
+            {
+                using var picture = SKBitmap.Decode(file);
+                int red = 0, lime = 0, magenta = 0;
+                for (var y = 0; y < height * scale; y++)
+                {
+                    for (var x = 0; x < width * scale; x++)
+                    {
+                        var c = picture.GetPixel(x, y);
+                        if (c == new SKColor(255, 0, 0))
+                            red++;
+                        else if (c == new SKColor(0, 255, 0))
+                            lime++;
+                        else if (c.Red > 200 && c.Blue > 200 && c.Green < 60)
+                            magenta++;
+                    }
+                }
+                return (red / scale / scale, lime / scale / scale, magenta / scale / scale);
+            }
+
+            const double Whole = 180 * 90, Label = 40 * 12;
+            Assert.Equal((Whole - Label, Label, 0), In(Shot("rest")));
+            // 16 + 90 - 60 = 46 of 90 rows are left, with the label.
+            Assert.Equal((180 * 46 - Label, Label, 0), In(Shot("scrolled")));
+            // Regions have whole coordinates: between device pixels, a row or
+            // column beside the label can stay uncovered.
+            var gap = scale == 1 ? 0 : (40 + 12) / scale;
+            foreach (var shot in moving)
+            {
+                var (red, lime, magenta) = In(shot);
+                Assert.InRange(magenta, 0, gap);
+                Assert.InRange(red, Whole - Label - 200, Whole - Label + 200);
+                Assert.InRange(lime, Label - 60, Label + 60);
+            }
+            Assert.True(moving.Select(m => Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(m)))).Distinct().Count() > 6, "it moved");
+            // The panel's own, and one below it in the popup (20 x 10 of white around).
+            Assert.Equal((2 * Whole - Label, Label, 0), In(Shot("popup"), 300, 240));
+            Assert.Equal((Whole - Label, Label, 0), In(Shot("minimized")));
+            Assert.Equal(0, In(Shot("closed")).Red);
+        }
+        finally
+        {
+            Directory.Delete(shots, recursive: true);
+        }
     }
 
     /// <summary>A client's standard output, line by line, and its errors for the failure message.</summary>

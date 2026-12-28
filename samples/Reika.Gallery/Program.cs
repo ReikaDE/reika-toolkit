@@ -30,6 +30,8 @@ namespace Reika.Gallery;
 /// <c>--windows-act</c> also drives its own window through them.
 /// <c>--no-screen</c> opens a panel and a lock window a second after the
 /// last output goes, for which the compositor has no place.
+/// <c>--previews</c> shows live previews of a window of its own, and goes
+/// on to the next arrangement with each click on them.
 /// </summary>
 public static class Program
 {
@@ -97,6 +99,8 @@ sealed class App : Application
                     _panels = Panels(GalleryTray.Start(args));
                 if (args.Contains("--windows") || args.Contains("--windows-act"))
                     await GalleryWindows.StartAsync(args.Contains("--windows-act"));
+                if (args.Contains("--previews"))
+                    await GalleryPreviews.StartAsync();
                 if (args.Contains("--no-screen"))
                     await WithoutScreenAsync();
                 if (args.Contains("--lock"))

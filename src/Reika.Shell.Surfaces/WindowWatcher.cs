@@ -119,8 +119,8 @@ sealed class WindowWatcher : WaylandLoop
                 _list = ZwlrForeignToplevelManagerV1.Bind(registry, name, Math.Min(version, 3), new ListListener(this));
                 break;
             case "reika_shell_manager_v1" when _shell is null:
-                // Version 2: move_to_desktop.
-                _shellVersion = Math.Min(version, 2);
+                // Version 2: move_to_desktop. Version 3: identifier.
+                _shellVersion = Math.Min(version, 3);
                 _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
@@ -212,13 +212,14 @@ sealed class WindowWatcher : WaylandLoop
         public bool Attention { get; set; }
         public int Desktop { get; set; }
         public string Icon { get; set; } = "";
+        public string Identifier { get; set; } = "";
         /// <summary>The first <c>done</c> came: complete.</summary>
         public bool Seen { get; set; }
         public bool Closed { get; set; }
         public Func<WlOutput?, string?> Names { get; set; } = _ => null;
 
         public ShellToplevel Snapshot() => new(Id, Title, AppId, States,
-            Outputs.Select(Names).OfType<string>().ToList(), Parent?.Id, Attention, Desktop, Icon);
+            Outputs.Select(Names).OfType<string>().ToList(), Parent?.Id, Attention, Desktop, Icon, Identifier);
     }
 
     sealed class ListListener(WindowWatcher w) : ZwlrForeignToplevelManagerV1.Listener
@@ -311,6 +312,8 @@ sealed class WindowWatcher : WaylandLoop
         protected override void Desktop(ReikaShellWindowV1 eventSender, uint number) => window.Desktop = (int)number;
 
         protected override void Icon(ReikaShellWindowV1 eventSender, string name) => window.Icon = name;
+
+        protected override void Identifier(ReikaShellWindowV1 eventSender, string identifier) => window.Identifier = identifier;
     }
 
     sealed class ShellListener(WindowWatcher w) : ReikaShellManagerV1.Listener
