@@ -9,6 +9,8 @@ namespace Reika.Shell.Surfaces;
 static partial class Native
 {
     public const short PollIn = 0x001;
+    public const short PollOut = 0x004;
+    public const int OCloexec = 0x80000;
     public const int EfdCloexec = 0x80000;
     public const int EfdNonblock = 0x800;
     public const int EIntr = 4;
@@ -33,6 +35,9 @@ static partial class Native
 
     [LibraryImport("libc", EntryPoint = "read", SetLastError = true)]
     public static unsafe partial nint Read(int fd, void* buffer, nuint count);
+
+    [LibraryImport("libc", EntryPoint = "pipe2", SetLastError = true)]
+    public static unsafe partial int Pipe2(int* fds, int flags);
 
     [LibraryImport("libc", EntryPoint = "close", SetLastError = true)]
     public static partial int Close(int fd);

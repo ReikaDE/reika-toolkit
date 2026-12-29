@@ -7,8 +7,8 @@ namespace Reika.Shell.Surfaces;
 
 /// <summary>
 /// Every program's windows, the virtual desktops, the primary screen, and
-/// the compositor's requests for the launcher, the window switcher, and the
-/// menu of snap layouts, kept current from a connection of the shell's own. Only a program in the <c>windows</c>
+/// the compositor's requests for the launcher, the overview, the clipboard's
+/// history, the window switcher, and the menu of snap layouts, kept current from a connection of the shell's own. Only a program in the <c>windows</c>
 /// privilege group sees the window list and the shell protocol; others get
 /// empty lists. Everything here is used on the UI thread, and the events are
 /// raised there.
@@ -78,6 +78,12 @@ public static class ShellWindows
     public static event EventHandler<string>? OverviewRequested;
 
     /// <summary>
+    /// Raised when the compositor asks for what was copied lately
+    /// (<see cref="ShellClipboard"/>), with the output it should open on.
+    /// </summary>
+    public static event EventHandler<string>? ClipboardRequested;
+
+    /// <summary>
     /// The window switcher while it is open; null otherwise, and always
     /// without <see cref="ShowSwitcher"/>.
     /// </summary>
@@ -112,6 +118,7 @@ public static class ShellWindows
         watcher.Changed += s => Dispatcher.UIThread.Post(() => Update(s));
         watcher.Launcher += output => Dispatcher.UIThread.Post(() => LauncherRequested?.Invoke(null, output));
         watcher.Overview += output => Dispatcher.UIThread.Post(() => OverviewRequested?.Invoke(null, output));
+        watcher.Clipboard += output => Dispatcher.UIThread.Post(() => ClipboardRequested?.Invoke(null, output));
         watcher.Switcher += s => Dispatcher.UIThread.Post(() => SetSwitcher(s));
         watcher.SnapMenu += m => Dispatcher.UIThread.Post(() => SetSnapMenu(m));
         watcher.Lost += () => Dispatcher.UIThread.Post(() => Lost?.Invoke(null, EventArgs.Empty));
@@ -250,6 +257,7 @@ public static class ShellWindows
         PrimaryOutputChanged = null;
         LauncherRequested = null;
         OverviewRequested = null;
+        ClipboardRequested = null;
         PlacesChanged = null;
         Switcher = null;
         SwitcherChanged = null;

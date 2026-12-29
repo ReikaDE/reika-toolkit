@@ -56,6 +56,9 @@ sealed class HeadlessCompositor : IDisposable
         }
     }
 
+    /// <summary>The socket's path, to connect from the test itself.</summary>
+    public string SocketPath => Path.Combine(_root, "run", Socket);
+
     public static string Gallery => Path.GetFullPath(Metadata("Gallery"));
 
     static string Metadata(string key) =>

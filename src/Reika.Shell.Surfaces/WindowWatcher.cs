@@ -49,6 +49,9 @@ sealed class WindowWatcher : WaylandLoop
     /// <summary>Raised on the connection's thread when the overview is asked for on an output.</summary>
     public event Action<string>? Overview;
 
+    /// <summary>Raised on the connection's thread when the clipboard's history is asked for on an output.</summary>
+    public event Action<string>? Clipboard;
+
     /// <summary>Raised on the connection's thread with each state of the window switcher; null when it is over.</summary>
     public event Action<ShellSwitch?>? Switcher;
 
@@ -189,7 +192,8 @@ sealed class WindowWatcher : WaylandLoop
                 // Version 2: move_to_desktop. Version 3: identifier.
                 // Version 4: the window switcher. Version 5: the overview,
                 // and windows' places. Version 6: the menu of snap layouts.
-                _shellVersion = Math.Min(version, 6);
+                // Version 7: the clipboard's history.
+                _shellVersion = Math.Min(version, 7);
                 _shell = ReikaShellManagerV1.Bind(registry, name, _shellVersion, new ShellListener(this));
                 // Windows the list sent before the shell was bound.
                 foreach (var w in _windows.Values)
@@ -400,6 +404,8 @@ sealed class WindowWatcher : WaylandLoop
         protected override void Launcher(ReikaShellManagerV1 eventSender, string output) => w.Launcher?.Invoke(output);
 
         protected override void Overview(ReikaShellManagerV1 eventSender, string output) => w.Overview?.Invoke(output);
+
+        protected override void Clipboard(ReikaShellManagerV1 eventSender, string output) => w.Clipboard?.Invoke(output);
 
         protected override void PrimaryOutput(ReikaShellManagerV1 eventSender, string output)
         {
