@@ -180,7 +180,11 @@ public sealed class ClipboardCompositorTests
         Assert.False(history.Last.Enabled);
         program.Copy((Plain, "two"));
         await program.Pastes(Plain, "two");
+        // The history hears of it on a connection of its own.
+        await Task.Delay(500, TestContext.Current.CancellationToken);
         history.Watcher.SetEnabled(true);
+        // It is on once it says so: what is copied before is not kept.
+        await history.Until(_ => history.Last.Enabled);
         program.Copy((Plain, "three"));
         await history.Until(e => e is ["three"]);
     }
