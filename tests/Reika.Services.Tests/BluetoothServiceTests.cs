@@ -397,7 +397,8 @@ public sealed class BluetoothServiceTests : IAsyncLifetime
         await Task.Delay(100, Token);
         Assert.Equal(BluetoothResult.Done, await bluetooth.PairAsync(mouse));
         Assert.Equal(BluetoothResult.NotFound, await bluetooth.PairAsync(gone));
-        Assert.False(bluetooth.State.Searching);
+        // The answer can come before the state that goes with it.
+        await UntilAsync(s => !s.Searching, "the end of the second search");
     }
 
     [Fact]
