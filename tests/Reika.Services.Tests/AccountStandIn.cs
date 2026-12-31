@@ -38,6 +38,9 @@ sealed class AccountStandIn(DBusConnection connection) : IPathMethodHandler
     /// <summary>The changes asked for.</summary>
     public List<string> Calls { get; } = [];
 
+    /// <summary>Where it keeps its copies of the pictures; without one, it only knows their files.</summary>
+    public string? Icons { get; set; }
+
     /// <summary>What happens before a user's properties are answered.</summary>
     public Action? OnRead { get; set; }
 
@@ -132,6 +135,12 @@ sealed class AccountStandIn(DBusConnection connection) : IPathMethodHandler
                 break;
             case "SetIconFile" when user is not null:
                 user.Icon = reader.ReadString();
+                if (Icons is { } folder && user.Icon.Length > 0)
+                {
+                    var kept = System.IO.Path.Combine(folder, user.Login);
+                    File.Copy(user.Icon, kept, overwrite: true);
+                    user.Icon = kept;
+                }
                 Changed(user);
                 Done(context);
                 break;

@@ -134,6 +134,8 @@ sealed class HeadlessCompositor : IDisposable
         }
         env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-bus");
         env["DBUS_SYSTEM_BUS_ADDRESS"] = "unix:path=" + Path.Combine(_root, "no-system-bus");
+        // The letter, or a made-up picture: nobody's real one gets into a test's.
+        env["REIKA_USER_PICTURE"] = Environment.GetEnvironmentVariable("REIKA_SHOTS_PICTURE") ?? "";
         if (client)
             env["WAYLAND_DISPLAY"] = Socket;
         foreach (var (name, value) in environment ?? new Dictionary<string, string>())
