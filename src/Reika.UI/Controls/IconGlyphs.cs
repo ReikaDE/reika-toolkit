@@ -33,6 +33,7 @@ public static class IconGlyphs
         ["warning"] = ("M12 3l10 18H2z M12 10v5M11 17.5h2v2h-2z", null),
         ["info"] = ("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z M12 11v6M11 7h2v2h-2z", null),
         ["key"] = ("M3.5 15.5a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z M10.5 12.5L20 3M15.5 7.5l3 3M13 10l2 2", null),
+        ["fingerprint"] = ("M12 11v3.5a10 10 0 0 1-1.4 5 M9 15v-4a3 3 0 0 1 6 0v3.5a14 14 0 0 1-1.2 6 M6 17v-6a6 6 0 0 1 12 0v3.5a18 18 0 0 1-.7 4.5 M3 14v-3a9 9 0 0 1 13.5-7.8 M19.5 6a9 9 0 0 1 1.5 5v4", null),
         ["shield"] = ("M12 2.5l8 3v6.5c0 4.5-3.4 8-8 9.5-4.6-1.5-8-5-8-9.5V5.5z M8.5 12l2.5 2.5 4.5-5", null),
         ["window"] = ("M3 4h18v16H3z M3 8h18", null),
         ["settings"] = ("M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1 M13 4v4h4V4zM7 10v4h4v-4zM15 16v4h4v-4z", null),
