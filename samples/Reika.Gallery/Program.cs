@@ -31,7 +31,8 @@ namespace Reika.Gallery;
 /// <c>--no-screen</c> opens a panel and a lock window a second after the
 /// last output goes, for which the compositor has no place.
 /// <c>--previews</c> shows live previews of a window of its own, and goes
-/// on to the next arrangement with each click on them.
+/// on to the next arrangement with each click on them. <c>--end STATUS</c>
+/// ends the gallery with this exit status once it is ready.
 /// </summary>
 public static class Program
 {
@@ -45,7 +46,9 @@ public static class Program
             Appearance.Override(theme);
         Appearance.Problem += (_, p) => Console.Error.WriteLine($"theme: {p}");
         L.Problem += (_, p) => Console.Error.WriteLine($"localization: {p.Description}");
-        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        // For the tests: nothing may run once the program has ended.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Console.Out.WriteLine("gallery: exit handlers");
+        return BuildAvaloniaApp().RunReika(args);
     }
 
     /// <summary>Also used by Avalonia's designer.</summary>
@@ -90,6 +93,8 @@ sealed class App : Application
                 Console.WriteLine($"language: {L.Language}");
                 Console.WriteLine($"theme: {Appearance.Current.Id}");
                 Console.WriteLine("gallery: ready");
+                if (Program.Option(args, "--end") is { } status)
+                    Dispatcher.UIThread.Post(() => desktop.Shutdown(int.Parse(status, System.Globalization.CultureInfo.InvariantCulture)));
                 if (Program.Option(args, "--cycle") is { } seconds)
                     Cycle(Seconds(seconds));
                 if (Program.Option(args, "--cycle-themes") is { } themeSeconds)

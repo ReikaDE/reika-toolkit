@@ -43,4 +43,31 @@ public sealed class CompositorExitTests
                 gallery.Kill();
         }
     }
+
+    /// <summary>The exit handlers would take things away from threads that still draw.</summary>
+    [Fact]
+    public async Task AProgramEndsWithItsStatusAndWithoutExitHandlers()
+    {
+        var program = HeadlessCompositor.Program;
+        Assert.SkipWhen(program is null, "No reika-comp: set REIKA_COMP, or build the reika-comp checkout beside this one.");
+        var cancel = TestContext.Current.CancellationToken;
+
+        using var comp = await HeadlessCompositor.StartAsync(program!);
+        using var gallery = comp.Start(HeadlessCompositor.Gallery, ["--end", "3"]);
+        var errors = gallery.StandardError.ReadToEndAsync(cancel);
+        var said = gallery.StandardOutput.ReadToEndAsync(cancel);
+        try
+        {
+            var exited = gallery.WaitForExitAsync(cancel);
+            Assert.True(await Task.WhenAny(exited, Task.Delay(TimeSpan.FromSeconds(40), cancel)) == exited, "The gallery is still running.");
+            Assert.True(gallery.ExitCode == 3, $"Exit status {gallery.ExitCode}: {await errors}");
+            Assert.Contains("gallery: ready", await said);
+            Assert.DoesNotContain("exit handlers", await said);
+        }
+        finally
+        {
+            if (!gallery.HasExited)
+                gallery.Kill();
+        }
+    }
 }

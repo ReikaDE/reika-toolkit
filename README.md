@@ -19,7 +19,12 @@ Reika's own Wayland backend (`ReikaDE.Avalonia.Wayland`, from
 
 ## Rules for programs
 
-- **Start with `UseReika()`.** A program does not reconnect to a
+- **Start with `UseReika()`, and run with `RunReika(args)`** in place of
+  `StartWithClassicDesktopLifetime`. To end from elsewhere, use
+  `ProcessEnd.Now(status)`, not `Environment.Exit`: both end the process
+  without the libraries' exit handlers, which crash it when a thread is
+  still drawing. Nothing runs afterwards, so save and stop things before.
+  A program does not reconnect to a
   compositor, and exits with status 0 when the compositor goes away; the
   session starts it again with the next one. A Wayland protocol error still
   ends it with an error.

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 using Avalonia;
+using Avalonia.Controls;
 
 namespace Reika.UI;
 
@@ -33,5 +34,20 @@ public static class ReikaAppBuilder
                 CompositorLoss.Watch();
                 TextAudit.StartIfAsked();
             });
+    }
+
+    /// <summary>
+    /// Runs the program as a desktop application, and ends the process with
+    /// its exit status (see <see cref="ProcessEnd"/>). Does not return.
+    /// </summary>
+    /// <param name="builder">The application builder.</param>
+    /// <param name="args">The command line.</param>
+    /// <param name="shutdownMode">When the program ends by itself.</param>
+    /// <returns>The exit status, so that <c>Main</c> can return it.</returns>
+    public static int RunReika(this AppBuilder builder, string[] args, ShutdownMode shutdownMode = ShutdownMode.OnLastWindowClose)
+    {
+        var code = builder.StartWithClassicDesktopLifetime(args, shutdownMode);
+        ProcessEnd.Now(code);
+        return code;
     }
 }

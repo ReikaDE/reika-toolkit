@@ -31,6 +31,6 @@ internal static class CompositorLoss
         if (!IsCompositorGone(e.ExceptionObject))
             return;
         Console.Error.WriteLine("The compositor went away; exiting.");
-        Environment.Exit(0);
+        ProcessEnd.Now(0);
     }
 }
